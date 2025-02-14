@@ -42,7 +42,7 @@ export default function GirlFriend(props: JSX.IntrinsicElements['group']) {
 
   const { actions } = useAnimations(animations, group);
 
-  console.log(animations)
+  // console.log(animations)
 
   useEffect(() => {
     actions?.Idle?.reset().fadeIn(0.5).play();
