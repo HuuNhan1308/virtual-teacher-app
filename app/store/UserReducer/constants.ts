@@ -1,0 +1,5 @@
+export const SET_ALL_USER = 'SET_ALL_USER'
+export const SET_EMAIL = 'SET_EMAIL'
+export const SET_FULLNAME = 'SET_FULLNAME'
+export const SET_LEVEL = 'SET_LEVEL'
+export const CLEAR_ALL_USER = 'CLEAR_ALL_USER'
