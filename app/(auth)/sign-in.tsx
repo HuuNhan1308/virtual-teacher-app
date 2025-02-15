@@ -2,12 +2,13 @@ import React, { useContext, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Alert } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
-import { login } from '../services/auth'
-import { LoginRequestModel } from '../models/auth.model'
+import { login } from '@/services/authServices'
+import { LoginRequestModel } from '@/types'
 import { Link, router } from 'expo-router'
-import { AuthContext } from '../store/AuthContext'
-import { ResponseModel } from '../models/response.model'
-export default function Login() {
+import useAuthStore from '@/store/AuthStore'
+import { ApiResponse } from '@/types'
+
+export default function SignIn() {
   const [formData, setFormData] = useState({
     username: '',
     password: ''
@@ -19,7 +20,7 @@ export default function Login() {
   })
 
   const [showPassword, setShowPassword] = useState(false)
-  const authContext = useContext(AuthContext)
+  const { authenticate, token, isAuthenticated } = useAuthStore()
 
   const validateForm = () => {
     let isValid = true
@@ -55,11 +56,11 @@ export default function Login() {
           username: formData.username,
           password: formData.password
         }
-        const response = await login(loginModel) as ResponseModel<string>
+        const response = await login(loginModel) as ApiResponse<string>
         if (response?.statusCode === 200) {
           Alert.alert('Success', 'Login successful')
-          await authContext.authenticate(response?.data)
-          router.push('/Home')
+          await authenticate(response?.data)
+          router.replace('/')
         }
       } catch (error) {
         Alert.alert('Error', 'Invalid username or password')
@@ -149,7 +150,7 @@ export default function Login() {
             <Text className="text-gray-600 text-sm">
               Don't have an account?
             </Text>
-            <Link href="/SignUp" asChild>
+            <Link href="/(auth)/sign-up" asChild>
               <TouchableOpacity>
                 <Text className="text-blue-500 font-bold text-sm">
                   &nbsp;Sign up

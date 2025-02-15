@@ -4,7 +4,8 @@ import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, Acti
 import GirlFriend from "@/components/GirlFriend";
 import { Environment, OrbitControls } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
-import { useFetch } from "@/lib/fetch";
+import { sendChatMessage } from "@/services/chatServices";
+import { ApiResponse } from "@/types";
 
 interface Message {
   id: number;
@@ -17,33 +18,50 @@ export default function Chat() {
     { id: 1, text: "Xin chào! Tôi có thể giúp gì cho bạn?", isUser: false },
   ]);
   const [inputMessage, setInputMessage] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleSend = async () => {
-    if (inputMessage.trim()) {
-      // Thêm tin nhắn của user
+    if (!inputMessage.trim()) return;
+    
+    // Thêm tin nhắn của user
+    const userMessage = inputMessage;
+    setMessages(prev => [...prev, {
+      id: Date.now(),
+      text: userMessage,
+      isUser: true
+    }]);
+    setInputMessage("");
+    setIsLoading(true);
+
+    try {
+      // Convert messages history to API format
+      const messageHistory = messages.map(msg => ({
+        role: msg.isUser ? "user" : "assistant",
+        content: msg.text
+      }));
+
+      // Add current message
+      messageHistory.push({ role: "user", content: userMessage });
+
+      console.log("messageHistory", messageHistory);
+      
+      const response: ApiResponse = await sendChatMessage(messageHistory);
+      
+      // Add response from API
       setMessages(prev => [...prev, {
-        id: Date.now(),
-        text: inputMessage,
-        isUser: true
+        id: Date.now() + 1,
+        text: response.data.content,
+        isUser: false
       }]);
-
-      const { data, loading, error } = await useFetch("/chat/completion", {
-        method: "POST",
-        body: JSON.stringify({
-          message: messages
-        })
-      });
-
-      // Giả lập phản hồi từ model 3D
-      setTimeout(() => {
-        setMessages(prev => [...prev, {
-          id: Date.now() + 1,
-          text: "Đây là phản hồi từ model 3D",
-          isUser: false
-        }]);
-      }, 1000);
-
-      setInputMessage("");
+    } catch (error) {
+      // Thêm tin nhắn lỗi
+      setMessages(prev => [...prev, {
+        id: Date.now() + 1,
+        text: "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
+        isUser: false
+      }]);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -132,12 +150,18 @@ export default function Chat() {
             value={inputMessage}
             onChangeText={setInputMessage}
             multiline
+            editable={!isLoading}
           />
           <TouchableOpacity 
             onPress={handleSend}
-            className="w-10 h-10 bg-blue-500 rounded-full items-center justify-center"
+            className={`w-10 h-10 ${isLoading ? 'bg-gray-400' : 'bg-blue-500'} rounded-full items-center justify-center`}
+            disabled={isLoading}
           >
-            <Ionicons name="send" size={20} color="white" />
+            {isLoading ? (
+              <ActivityIndicator color="white" size="small" />
+            ) : (
+              <Ionicons name="send" size={20} color="white" />
+            )}
           </TouchableOpacity>
         </View>
       </View>

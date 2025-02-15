@@ -1,10 +1,10 @@
-import axios from "../api/axios";
-import { LoginRequestModel, SignUpRequestModel } from "../models/auth.model";
+import httpRequest from "@/lib/httpRequest";
+import { LoginRequestModel, SignUpRequestModel } from "@/types";
 
 
 export const login = async (loginModel: LoginRequestModel) => {
   try {
-    const response = await axios.post("/auth/login", loginModel);
+    const response = await httpRequest.post("/auth/login", loginModel);
     
     if (response) {
         return response?.data;
@@ -19,7 +19,7 @@ export const login = async (loginModel: LoginRequestModel) => {
 
 export const signUp = async (signUpModel: SignUpRequestModel) => {
   try {
-    const response = await axios.post("/auth/register", signUpModel);
+    const response = await httpRequest.post("/auth/register", signUpModel);
     if (response) {
       return response?.data;
     }

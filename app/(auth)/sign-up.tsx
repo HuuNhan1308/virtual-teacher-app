@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Alert, ScrollView, Dimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { SignUpRequestModel } from '../models/auth.model'
-import { signUp } from '../services/auth'
+import { SignUpRequestModel } from '@/types'
 import { router } from 'expo-router'
+import { signUp } from '@/services/authServices'
 
 // Get screen dimensions for responsive design
 const { width, height } = Dimensions.get('window')
@@ -86,7 +86,7 @@ export default function SignUp() {
         const response = await signUp(signUpModel)
         if (response) {
           Alert.alert('Success', 'Sign up successful')
-          router.push('/Login')
+          router.push('/(auth)/sign-in')
         }
       }
       catch (error) {
@@ -170,8 +170,8 @@ export default function SignUp() {
 
           <View className="flex-row justify-center items-center mt-5 gap-1">
             <Text className="text-gray-600 text-sm">Already have an account?</Text>
-            <TouchableOpacity onPress={() => router.push('/Login')}>
-              <Text className="text-blue-500 text-sm font-bold">Login</Text>
+            <TouchableOpacity onPress={() => router.push('/(auth)/sign-in')}>
+              <Text className="text-blue-500 text-sm font-bold">Sign in</Text>
             </TouchableOpacity>
           </View>
         </View>
