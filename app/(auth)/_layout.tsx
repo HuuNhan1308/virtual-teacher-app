@@ -6,7 +6,7 @@ import { StatusBar, View } from "react-native";
 const AuthLayout = () => {
   return (
     <>
-    <Stack>
+      <Stack>
         <Stack.Screen name="sign-in" options={{ headerShown: true }} />
         <Stack.Screen name="sign-up" options={{ headerShown: true }} />
       </Stack>

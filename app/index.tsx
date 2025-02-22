@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, Animated } from 'react-native';
+import { View, Text, TouchableOpacity, Animated, ImageBackground } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef } from 'react';
@@ -21,56 +21,56 @@ export default function Welcome() {
 
   return (
     <Animated.View 
-      className="flex-1 items-center justify-center bg-white"
+      className="flex-1"
       style={{ opacity: fadeAnim }}
     >
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       
-      {/* Welcome Section */}
-      <View className="items-center space-y-4 px-4">
-        <Text className="text-4xl font-bold text-gray-800">
-          Welcome! 👋
-        </Text>
-        <Text className="text-center text-gray-600 text-lg">
-          Start your conversation with our AI assistant
-        </Text>
-      </View>
-
-      {/* Navigation Button */}
-      <TouchableOpacity
-        onPress={() => router.push("/(chat)")}
-        className="mt-10 bg-blue-500 px-8 py-4 rounded-full"
-        activeOpacity={0.7}
+      <ImageBackground
+        source={require('@/assets/images/welcome.png')}
+        className="flex-1 w-full h-full"
+        resizeMode="cover"
       >
-        <Text className="text-white font-semibold text-lg">
-          Start Chatting
-        </Text>
-      </TouchableOpacity>
+        {/* Overlay để làm tối background một chút */}
+        <View className="flex-1 bg-black/30">
+          {/* Buttons Container - đặt ở cuối màn hình */}
+          <View className="absolute bottom-16 w-full px-8">
+            <TouchableOpacity
+              onPress={() => router.push("/(setup)/basic-setup")}
+              className="bg-white/90 py-4 rounded-full w-full shadow-lg"
+              activeOpacity={0.9}
+            >
+              <Text className="text-blue-500 text-lg text-center font-JakartaSemiBold">
+                Get Started
+              </Text>
+            </TouchableOpacity>
 
-      {/* Login/Logout Button */}
-      {!isAuthenticated ? (
-        <TouchableOpacity
-          onPress={() => router.push("/(auth)/sign-in")}
-          className="mt-4 bg-gray-500 px-8 py-4 rounded-full"
-          activeOpacity={0.7}
-        >
-          <Text className="text-white font-semibold text-lg">
-            Đăng nhập
-          </Text>
-        </TouchableOpacity>
-      ) : (
-        <TouchableOpacity
-          onPress={async () => {
-            await logout();
-          }}
-          className="mt-4 bg-red-500 px-8 py-4 rounded-full"
-          activeOpacity={0.7}
-        >
-          <Text className="text-white font-semibold text-lg">
-            Đăng xuất
-          </Text>
-        </TouchableOpacity>
-      )}
+            {!isAuthenticated ? (
+              <TouchableOpacity
+                onPress={() => router.push("/(auth)/sign-in")}
+                className="mt-4"
+                activeOpacity={0.7}
+              >
+                <Text className="text-white text-xl text-center underline font-JakartaSemiBold">
+                  Login
+                </Text>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                onPress={async () => {
+                  await logout();
+                }}
+                className="mt-4 bg-red-500 py-4 rounded-full w-full"
+                activeOpacity={0.7}
+              >
+                <Text className="text-white font-semibold text-xl text-center font-JakartaSemiBold">
+                  Đăng xuất
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
+        </View>
+      </ImageBackground>
     </Animated.View>
   );
 } 

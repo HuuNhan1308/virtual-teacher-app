@@ -67,7 +67,7 @@ export default function Chat() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
-      {/* Container phía trên chứa model 3D */}
+      {/* Container chứa model 3D */}
       <View className="flex-[0.25] bg-white m-4 rounded-[20px] overflow-hidden shadow-lg relative">
         <Canvas 
           camera={{ 

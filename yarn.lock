@@ -5221,7 +5221,7 @@ hls.js@^1.5.17:
     expo-symbols "~0.1.5"
     expo-system-ui "~3.0.7"
     expo-web-browser "~13.0.3"
-    hoho-app "file:../../../../AppData/Local/Yarn/Cache/v6/npm-hoho-app-1.0.0-7e038fce-9e56-47b3-9d23-5602d8137fa7-1739616069700/node_modules/hoho-app"
+    hoho-app "file:../../../../AppData/Local/Yarn/Cache/v6/npm-hoho-app-1.0.0-dae30ee5-c1a2-457a-967e-3b6ae6ddf19f-1740210798759/node_modules/hoho-app"
     jwt-decode "^4.0.0"
     nativewind "^4.1.23"
     r3f-native-orbitcontrols "^1.0.12"
@@ -8004,7 +8004,7 @@ prompts@^2.0.1, prompts@^2.2.1, prompts@^2.3.2, prompts@^2.4.2:
     kleur "^3.0.3"
     sisteransi "^1.0.5"
 
-prop-types@^15.6.0, prop-types@^15.7.2, prop-types@^15.8.1:
+prop-types@^15.5.10, prop-types@^15.6.0, prop-types@^15.7.2, prop-types@^15.8.1:
   version "15.8.1"
   resolved "https://registry.npmjs.org/prop-types/-/prop-types-15.8.1.tgz"
   integrity sha512-oj87CgZICdulUohogVAR7AjlC0327U4el4L6eAvOqCeudMDVU0NThNaV+b9Df4dXgSP1gXMTnPdhfe/2qDH5cg==
@@ -8214,6 +8214,13 @@ react-native-screens@3.31.1:
   dependencies:
     react-freeze "^1.0.0"
     warn-once "^0.1.0"
+
+react-native-swiper@^1.6.0:
+  version "1.6.0"
+  resolved "https://registry.yarnpkg.com/react-native-swiper/-/react-native-swiper-1.6.0.tgz#59fdbdf95addee49630312f27077622c27776819"
+  integrity sha512-OnkTTZi+9uZUgy0uz1I9oYDhCU3z36lZn+LFsk9FXPRelxb/KeABzvPs3r3SrHWy1aA67KGtSFj0xNK2QD0NJQ==
+  dependencies:
+    prop-types "^15.5.10"
 
 react-native-web@~0.19.13:
   version "0.19.13"
