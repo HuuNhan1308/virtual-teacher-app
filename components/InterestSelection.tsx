@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, FlatList } from 'react-native';
 
 interface InterestSelectionProps {
-  onComplete: () => void;
+  onComplete: (hobbies: string) => void;
 }
 
 const InterestSelection: React.FC<InterestSelectionProps> = ({ onComplete }) => {
@@ -81,7 +81,7 @@ const InterestSelection: React.FC<InterestSelectionProps> = ({ onComplete }) => 
       
       <View className="w-full px-8 absolute bottom-12">
           <TouchableOpacity 
-            onPress={onComplete}
+            onPress={() => onComplete(selectedInterests.map(id => interests.find(i => i.id === id)?.name || '').join(', '))}
             className={`w-full py-4 rounded-xl ${selectedInterests.length > 0 ? 'bg-blue-500' : 'bg-gray-300'}`}
             disabled={selectedInterests.length === 0}
           >

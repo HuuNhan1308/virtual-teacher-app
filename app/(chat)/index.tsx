@@ -6,6 +6,7 @@ import { Environment, OrbitControls } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
 import { sendChatMessage } from "@/services/chatServices";
 import { ApiResponse } from "@/types";
+import useLocalUserStore from "@/store/LocalUserStore";
 
 interface Message {
   id: number;
@@ -14,8 +15,9 @@ interface Message {
 }
 
 export default function Chat() {
+  const { fullname, isMale, age, level, hobbies } = useLocalUserStore();
   const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: "Xin chào! Tôi có thể giúp gì cho bạn?", isUser: false },
+    { id: 1, text: `Hi ${fullname}, I'm your virtual teacher, how can I help you today?`, isUser: false },
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);

@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-
+import useLocalUserStore from '@/store/LocalUserStore';
 interface GenderSelectionProps {
-  onSelectGender: () => void;
+  onSelectGender: (isMale: boolean) => void;
 }
 
 const GenderSelection: React.FC<GenderSelectionProps> = ({ onSelectGender }) => {
@@ -18,7 +18,7 @@ const GenderSelection: React.FC<GenderSelectionProps> = ({ onSelectGender }) => 
       <View className="flex-col gap-4 w-full px-8 pt-8">
         <TouchableOpacity 
           className="bg-blue-50 px-4 py-4 rounded-xl border-2 border-blue-100 w-full"
-          onPress={onSelectGender}
+          onPress={() => onSelectGender(true)}
         >
           <Text className="text-blue-500 font-JakartaSemiBold text-lg flex-row items-center">
             👨  Male
@@ -27,7 +27,7 @@ const GenderSelection: React.FC<GenderSelectionProps> = ({ onSelectGender }) => 
         
         <TouchableOpacity 
           className="bg-pink-50 px-4 py-4 rounded-xl border-2 border-pink-100 w-full"
-          onPress={onSelectGender}
+          onPress={() => onSelectGender(false)}
         >
           <Text className="text-pink-500 font-JakartaSemiBold text-lg flex-row items-center">
             👩  Female
@@ -36,7 +36,7 @@ const GenderSelection: React.FC<GenderSelectionProps> = ({ onSelectGender }) => 
 
         <TouchableOpacity 
           className="bg-gray-50 px-4 py-4 rounded-xl border-2 border-gray-100 w-full"
-          onPress={onSelectGender}
+          onPress={() => onSelectGender(false)}
         >
           <Text className="text-gray-500 font-JakartaSemiBold text-lg flex-row items-center">
             🤔  Prefer not to say

@@ -6,12 +6,6 @@ const _layout = () => {
   return (
     <Stack>
       <Stack.Screen 
-        name="index"
-        options={{
-          title: 'Home'
-        }}
-      />
-      <Stack.Screen 
         name="(tabs)"
         options={{
           headerShown: false

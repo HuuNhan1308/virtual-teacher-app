@@ -1,19 +1,19 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-interface LocalUserState {
+interface UserData {
   hobbies: string;
   goals: string;
   isMale: boolean;
   age: string;
   level: string;
   fullname: string;
-  setHobbies: (hobbies: string) => void;
-  setGoals: (goals: string) => void;
-  setIsMale: (isMale: boolean) => void;
-  setAge: (age: string) => void;
-  setLevel: (level: string) => void;
-  setFullname: (fullname: string) => void;
+}
+
+interface LocalUserState extends UserData {
+  setUserData: (data: Partial<UserData>) => void;
+  saveToStorage: () => Promise<void>;
+  loadFromStorage: () => Promise<void>;
 }
 
 const useLocalUserStore = create<LocalUserState>((set) => ({
@@ -23,16 +23,14 @@ const useLocalUserStore = create<LocalUserState>((set) => ({
   age: '',
   level: '',
   fullname: '',
-  setHobbies: (hobbies: string) => set({ hobbies }),
-  setGoals: (goals: string) => set({ goals }),
-  setIsMale: (isMale: boolean) => set({ isMale }),
-  setAge: (age: string) => set({ age }),
-  setLevel: (level: string) => set({ level }),
-  setFullname: (fullname: string) => set({ fullname }),
+  setUserData: (data: Partial<UserData>) => set((state) => ({
+    ...state,
+    ...data
+  })),
   saveToStorage: async () => {
     try {
       const state = useLocalUserStore.getState();
-      const userData = {
+      const userData: UserData = {
         hobbies: state.hobbies,
         goals: state.goals,
         isMale: state.isMale,

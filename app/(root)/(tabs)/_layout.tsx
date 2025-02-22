@@ -22,6 +22,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <FontAwesome5 name="home" size={24} color={color} />
           ),
+          headerShown: false
         }}
       />
       <Tabs.Screen
@@ -31,6 +32,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color }) => (
             <FontAwesome5 name="user" size={24} color={color} />
           ),
+          headerShown: false
         }}
       />
     </Tabs>

@@ -6,11 +6,12 @@ import GenderSelection from '@/components/GenderSelection';
 import AgeGroupSelection from '@/components/AgeGroupSelection';
 import NameInput from '@/components/NameInput';
 import InterestSelection from '@/components/InterestSelection';
+import useLocalUserStore from '@/store/LocalUserStore';
 
 const BasicSetup = () => {
     const swiperRef = useRef<Swiper>(null);
     const [activeIndex, setActiveIndex] = useState(0);
-    
+    const { setUserData, hobbies, goals, isMale, age, level, fullname } = useLocalUserStore();
   return (
     <SafeAreaView className="flex h-full items-center justify-between bg-white">
       {activeIndex > 0 && (
@@ -42,10 +43,22 @@ const BasicSetup = () => {
         }
         onIndexChanged={(index) => setActiveIndex(index)}
       >
-        <GenderSelection onSelectGender={() => swiperRef.current?.scrollBy(1)} />
-        <AgeGroupSelection onSelectAgeGroup={() => swiperRef.current?.scrollBy(1)} />
-        <NameInput onNameSubmit={() => swiperRef.current?.scrollBy(1)} />
-        <InterestSelection onComplete={() => router.push("/(chat)")} />
+        <GenderSelection onSelectGender={(isMale: boolean) => {
+          setUserData({ isMale: isMale });
+          swiperRef.current?.scrollBy(1);
+        }} />
+        <AgeGroupSelection onSelectAgeGroup={(ageGroup: string) => {
+          setUserData({ age: ageGroup });
+          swiperRef.current?.scrollBy(1);
+        }} />
+        <NameInput onNameSubmit={(fullname: string) => {
+          setUserData({ fullname: fullname });
+          swiperRef.current?.scrollBy(1);
+        }} />
+        <InterestSelection onComplete={(hobbies: string) => {
+          setUserData({ hobbies: hobbies });
+          router.push("/(chat)");
+        }} />
       </Swiper>
 
     </SafeAreaView>

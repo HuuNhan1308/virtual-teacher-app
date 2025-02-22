@@ -1,7 +1,9 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
+import { StatusBar } from 'react-native';
 import { SplashScreen, Stack } from "expo-router";
 import "../global.css"
 import { useFonts } from "expo-font";
+import * as React from 'react';
 
 export default function RootLayout() {
 
@@ -25,31 +27,40 @@ export default function RootLayout() {
     return null;
   }
     return (
-      <Stack>
-        <Stack.Screen 
-          name="index"
-          options={{
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen 
-          name="(auth)"
-          options={{
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen 
-          name="(chat)"
-          options={{
-            headerShown: false,
-          }}
-        />
-        <Stack.Screen 
-          name="(setup)"
-          options={{
-            headerShown: false,
-          }}
-        />
-      </Stack>
+      <>
+        <StatusBar hidden={true} />
+        <Stack>
+          <Stack.Screen 
+            name="index"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen 
+            name="(auth)"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen 
+            name="(chat)"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen 
+            name="(setup)"
+            options={{
+              headerShown: false,
+            }}
+          />
+          <Stack.Screen 
+            name="(root)"
+            options={{
+              headerShown: false,
+            }}
+          />
+        </Stack>
+      </>
     );
   }
