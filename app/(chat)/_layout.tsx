@@ -7,8 +7,7 @@ const ChatLayout = () => {
         <Stack.Screen 
             name="index"
             options={{
-                headerShown: true,
-                title: "Chat",
+                headerShown: false,
             }}
         />
     </Stack>

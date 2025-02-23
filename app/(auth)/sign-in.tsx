@@ -72,24 +72,24 @@ export default function SignIn() {
     <SafeAreaView className="flex-1 bg-gray-50">
       <View className="flex-1 px-5 justify-center">
         <View className="mb-10">
-          <Text className="text-3xl font-bold text-gray-800 text-center mb-2">
-            Welcome Back! 👋
+          <Text className="text-3xl text-gray-800 text-center mb-2 font-JakartaBold">
+            Welcome👋
           </Text>
-          <Text className="text-base text-gray-600 text-center">
+          <Text className="text-base text-gray-600 text-center font-JakartaLight">
             Sign in to your account
           </Text>
         </View>
 
         <View className="space-y-5">
           <View className="space-y-2">
-            <Text className="text-sm font-semibold text-gray-700 ml-1">
+            <Text className="text-base font-semibold text-gray-700 ml-1 font-JakartaSemiBold pb-1">
               Username
             </Text>
-            <View className={`flex-row items-center bg-white border rounded-xl px-3 
+            <View className={`flex-row items-center bg-white border rounded-full px-3 
               ${errors.username ? 'border-red-400' : 'border-gray-300'}`}>
               <Ionicons name="person-outline" size={20} color="#666" className="mr-2" />
               <TextInput
-                className="flex-1 py-3 text-base text-gray-700"
+                className="flex-1 py-3 text-base text-gray-700 font-Jakarta"
                 placeholder="Enter your username"
                 value={formData.username}
                 onChangeText={(text) => setFormData({ ...formData, username: text })}
@@ -98,21 +98,21 @@ export default function SignIn() {
               />
             </View>
             {errors.username ? (
-              <Text className="text-red-500 text-xs ml-1">
+              <Text className="text-red-500 text-xs ml-1 font-JakartaMedium">
                 {errors.username}
               </Text>
             ) : null}
           </View>
 
-          <View className="space-y-2">
-            <Text className="text-sm font-semibold text-gray-700 ml-1">
+          <View className="space-y-2 mt-4">
+            <Text className="text-base font-semibold text-gray-700 ml-1 font-JakartaSemiBold pb-1">
               Password
             </Text>
-            <View className={`flex-row items-center bg-white border rounded-xl px-3 
+            <View className={`flex-row items-center bg-white border rounded-full px-3 
               ${errors.password ? 'border-red-400' : 'border-gray-300'}`}>
               <Ionicons name="lock-closed-outline" size={20} color="#666" className="mr-2" />
               <TextInput
-                className="flex-1 py-3 text-base text-gray-700"
+                className="flex-1 py-3 text-base text-gray-700 font-Jakarta"
                 placeholder="Enter your password"
                 secureTextEntry={!showPassword}
                 value={formData.password}
@@ -131,7 +131,7 @@ export default function SignIn() {
               </TouchableOpacity>
             </View>
             {errors.password ? (
-              <Text className="text-red-500 text-xs ml-1">
+              <Text className="text-red-500 text-xs ml-1 font-JakartaMedium">
                 {errors.password}
               </Text>
             ) : null}
@@ -139,24 +139,24 @@ export default function SignIn() {
 
           <TouchableOpacity 
             onPress={handleLogin}
-            className="bg-blue-500 py-2 rounded-xl mt-2 shadow-sm shadow-blue-500"
+            className="bg-blue-500 rounded-full py-4 mt-6 shadow-lg shadow-blue-500"
           >
-            <Text className="text-white text-center font-bold text-base">
+            <Text className="text-white text-center font-bold text-base font-JakartaBold">
               Login
             </Text>
           </TouchableOpacity>
 
-          <View className="flex-row justify-center items-center mt-5 space-x-1">
-            <Text className="text-gray-600 text-sm">
-              Don't have an account?
-            </Text>
-            <Link href="/(auth)/sign-up" asChild>
-              <TouchableOpacity>
-                <Text className="text-blue-500 font-bold text-sm">
+          <View className="mt-8 p-4 border-t border-gray-200">
+            <View className="flex-row justify-center items-center space-x-1">
+              <Text className="text-gray-600 text-sm font-Jakarta">
+                Don't have an account?
+              </Text>
+              <TouchableOpacity onPress={() => router.replace('/(auth)/sign-up')}>
+                <Text className="text-blue-500 font-bold text-sm font-JakartaBold">
                   &nbsp;Sign up
                 </Text>
               </TouchableOpacity>
-            </Link>
+            </View>
           </View>
         </View>
       </View>
