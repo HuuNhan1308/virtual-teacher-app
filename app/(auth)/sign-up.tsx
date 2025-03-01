@@ -87,8 +87,15 @@ export default function SignUp() {
         fullname: formData.fullName
       }
       try {
-        const response = await signUp(signUpModel)
-        if (response) {
+        const response = await fetch('/api/auth/register', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(signUpModel),
+        });
+        const data = await response.json();
+        if (data.success) {
           Alert.alert('Success', 'Sign up successful')
           router.replace('/(auth)/sign-in')
         }

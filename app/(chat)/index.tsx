@@ -1,16 +1,19 @@
 import { Canvas } from "@react-three/fiber/native";
-import React, { Suspense, useState } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import React, { Suspense, useState, useRef, useEffect } from "react";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
 import GirlFriend from "@/components/GirlFriend";
 import { Environment, OrbitControls } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
-import { sendChatMessage } from "@/services/chatServices";
-import { ApiResponse } from "@/types";
+import { speechToText } from "@/services/chatServices";
+import { ApiResponse, ChatMessage } from "@/types";
 import useLocalUserStore from "@/store/LocalUserStore";
+import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
+import useAPIKeyStore from "@/store/APIKeyStore";
 
 interface Message {
   id: number;
-  text: string;
+  text: string | null;
   isUser: boolean;
 }
 
@@ -21,42 +24,148 @@ export default function Chat() {
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  
+  const [isRecording, setIsRecording] = useState(false);
+  const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [showTextInput, setShowTextInput] = useState(false);
+
+  // Tạo ref cho ScrollView
+  const scrollViewRef = useRef<ScrollView>(null);
+  
+  // Theo dõi thay đổi của messages để scroll xuống dưới
+  useEffect(() => {
+    if (scrollViewRef.current) {
+      // Đợi một chút để đảm bảo UI đã render
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [messages]);
 
   const handleSend = async () => {
     if (!inputMessage.trim()) return;
     
-    // Thêm tin nhắn của user
-    const userMessage = inputMessage;
-    setMessages(prev => [...prev, {
-      id: Date.now(),
-      text: userMessage,
-      isUser: true
-    }]);
-    setInputMessage("");
-    setIsLoading(true);
+    const text = inputMessage;
+    setInputMessage(""); // Xóa input ngay lập tức
+    await processUserMessage(text);
+  };
+
+  async function startRecording() {
+    try {
+      // Đặt trạng thái ghi âm trước khi bắt đầu ghi âm thực sự
+      setIsRecording(true);
+      
+      // Xin quyền sử dụng microphone
+      const permission = await Audio.requestPermissionsAsync();
+      if (permission.status !== 'granted') {
+        setIsRecording(false); // Reset trạng thái nếu không được cấp quyền
+        alert('Cần cấp quyền truy cập microphone để sử dụng tính năng này');
+        return;
+      }
+
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: true,
+        playsInSilentModeIOS: true,
+      });
+
+      const { recording } = await Audio.Recording.createAsync(
+        Audio.RecordingOptionsPresets.HIGH_QUALITY
+      );
+      
+      setRecording(recording);
+    } catch (err) {
+      console.error('Failed to start recording', err);
+      setIsRecording(false); // Reset trạng thái nếu có lỗi
+    }
+  }
+
+  async function stopRecording() {
+    if (!recording) {
+      setIsRecording(false); // Đảm bảo reset trạng thái nếu không có recording
+      return;
+    }
 
     try {
-      // Convert messages history to API format
-      const messageHistory = messages.map(msg => ({
+      setIsRecording(false);
+      await recording.stopAndUnloadAsync();
+      const uri = recording.getURI();
+      setRecording(null);
+
+      if (uri) {
+        setIsLoading(true);
+        const text = await transcribeAudio(uri);
+        
+        if (text) {
+          await processUserMessage(text);
+        }
+      }
+    } catch (error) {
+      console.error('Error processing audio:', error);
+      alert('Có lỗi xảy ra khi xử lý file ghi âm');
+      setIsRecording(false);
+    } finally {
+      setIsLoading(false);
+    }
+  }
+
+  async function transcribeAudio(uri: string): Promise<string | null> {
+    try {
+      const formData = new FormData();
+      formData.append('file', {
+        uri,
+        name: 'audio.m4a',
+        type: 'audio/m4a',
+      } as any);
+      formData.append('apiKey', useAPIKeyStore.getState().apiKey);
+
+      console.log("Start transcribing audio...");
+      console.log("formData", formData);
+      const response = await fetch('/api/chat/transcribe', {
+        method: 'POST',
+        body: formData,
+      });
+      
+      if (!response.ok) {
+        throw new Error(`Transcription API error: ${response.status}`);
+      }
+      
+      const { text } = await response.json();
+      return text || null;
+    } catch (error) {
+      console.error('Transcription error:', error);
+      return null;
+    }
+  }
+
+  async function processUserMessage(text: string) {
+    // Thêm tin nhắn của user
+    const userMessage = { id: Date.now(), text, isUser: true };
+    
+    // Cập nhật UI với tin nhắn người dùng
+    setMessages(prev => [...prev, userMessage]);
+    setIsLoading(true);
+    
+    try {
+      // Lấy tất cả tin nhắn bao gồm tin nhắn mới
+      const allMessages = [...messages, userMessage];
+      
+      // Chuyển đổi sang định dạng API
+      const messageHistory = allMessages.map(msg => ({
         role: msg.isUser ? "user" : "assistant",
         content: msg.text
-      }));
-
-      // Add current message
-      messageHistory.push({ role: "user", content: userMessage });
-
-      console.log("messageHistory", messageHistory);
+      })) as ChatMessage[];
       
-      const response: ApiResponse = await sendChatMessage(messageHistory);
+      // Gọi API để lấy phản hồi
+      const responseData = await fetchChatResponse(messageHistory);
       
-      // Add response from API
+      // Thêm phản hồi vào danh sách tin nhắn
       setMessages(prev => [...prev, {
         id: Date.now() + 1,
-        text: response.data.content,
+        text: responseData.content,
         isUser: false
       }]);
     } catch (error) {
-      // Thêm tin nhắn lỗi
+      // Xử lý lỗi
       setMessages(prev => [...prev, {
         id: Date.now() + 1,
         text: "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
@@ -65,7 +174,26 @@ export default function Chat() {
     } finally {
       setIsLoading(false);
     }
-  };
+  }
+
+  async function fetchChatResponse(messageHistory: ChatMessage[]) {
+    const response = await fetch('/api/chat/message', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({ 
+        messages: messageHistory,
+        apiKey: useAPIKeyStore.getState().apiKey
+      }),
+    });
+    
+    if (!response.ok) {
+      throw new Error(`Chat API error: ${response.status}`);
+    }
+    
+    return await response.json();
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
@@ -119,7 +247,14 @@ export default function Chat() {
       {/* Chat Container */}
       <View className="flex-[0.75] bg-white m-4 rounded-[20px] shadow-lg">
         {/* Messages Area */}
-        <ScrollView className="flex-1 p-4">
+        <ScrollView 
+          ref={scrollViewRef}
+          className="flex-1 p-4"
+          contentContainerStyle={{ 
+            flexGrow: 1,
+            paddingBottom: isRecording ? 60 : 20 // Thêm padding bottom lớn hơn khi đang ghi âm
+          }}
+        >
           {messages.map((message) => (
             <View 
               key={message.id} 
@@ -142,22 +277,64 @@ export default function Chat() {
               </View>
             </View>
           ))}
+          
+          {/* Thêm một View trống ở cuối để tạo thêm không gian */}
+          <View style={{ height: isRecording ? 40 : 20 }} />
         </ScrollView>
 
         {/* Input Area */}
         <View className="flex-row items-center p-4 border-t border-gray-200">
-          <TextInput
-            className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
-            placeholder="Nhập tin nhắn..."
-            value={inputMessage}
-            onChangeText={setInputMessage}
-            multiline
-            editable={!isLoading}
-          />
+          <TouchableOpacity 
+            onPress={() => setShowTextInput(true)}
+            className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+          >
+            <Ionicons name="keypad-outline" size={20} color="white" />
+          </TouchableOpacity>
+
+          {showTextInput ? (
+            <View className="flex-1 flex-row items-center mx-2">
+              <TextInput
+                className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
+                placeholder="Nhập tin nhắn..."
+                value={inputMessage}
+                onChangeText={setInputMessage}
+                multiline
+                editable={!isLoading}
+              />
+              <TouchableOpacity 
+                onPress={() => setShowTextInput(false)}
+                className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+              >
+                <Ionicons name="mic-outline" size={20} color="white" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View className="flex-1 items-center">
+              <TouchableOpacity 
+                onPressIn={startRecording}
+                onPressOut={stopRecording}
+                className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
+                disabled={isLoading}
+                activeOpacity={0.7} // Giảm độ mờ khi nhấn để thấy rõ hơn
+              >
+                <Ionicons 
+                  name={isRecording ? "mic" : "mic-outline"} 
+                  size={24} 
+                  color="white" 
+                />
+              </TouchableOpacity>
+              {isRecording && (
+                <Text className="text-xs text-gray-500 mt-1">
+                  Đang ghi âm...
+                </Text>
+              )}
+            </View>
+          )}
+
           <TouchableOpacity 
             onPress={handleSend}
             className={`w-10 h-10 ${isLoading ? 'bg-gray-400' : 'bg-blue-500'} rounded-full items-center justify-center`}
-            disabled={isLoading}
+            disabled={isLoading || (!showTextInput && !inputMessage)}
           >
             {isLoading ? (
               <ActivityIndicator color="white" size="small" />

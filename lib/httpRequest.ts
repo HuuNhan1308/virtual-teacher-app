@@ -10,7 +10,6 @@ const httpRequest = axios.create({
 });
 
 export const get = async (path: string, config = {}) => {
-  console.log("path", backendConfig.backendUrl);
   const response = await httpRequest.get(path, config);
   return response.data;
 };
