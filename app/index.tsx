@@ -22,7 +22,7 @@ export default function Index() {
         }
 
         // Get OpenAI key
-        const response = await fetch('/api/static/openai-key');
+        const response = await fetch('/api/setting/openai-key');
         const { key } = await response.json();
 
         if (key) {

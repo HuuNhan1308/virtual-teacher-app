@@ -3,7 +3,7 @@ import { ApiResponse } from "@/types/ApiResponse.model";
 
 export async function GET() {
   try {
-    const response = await httpRequest.get("/static/getOpenAIKey") as ApiResponse<string>;
+    const response = await httpRequest.get("/settings/getOpenAIKey") as ApiResponse<string>;
     return Response.json({ key: response.data });
   } catch (error) {
     console.error("Error getting OpenAI key:", error);

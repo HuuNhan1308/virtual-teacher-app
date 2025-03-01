@@ -1,199 +1,60 @@
 import { Canvas } from "@react-three/fiber/native";
-import React, { Suspense, useState, useRef, useEffect } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import React, { Suspense } from "react";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, LogBox } from "react-native";
 import GirlFriend from "@/components/GirlFriend";
-import { Environment, OrbitControls } from "@react-three/drei/native";
+import { Environment } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
-import { speechToText } from "@/services/chatServices";
-import { ApiResponse, ChatMessage } from "@/types";
-import useLocalUserStore from "@/store/LocalUserStore";
-import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
-import useAPIKeyStore from "@/store/APIKeyStore";
-
-interface Message {
-  id: number;
-  text: string | null;
-  isUser: boolean;
-}
+import useChat from "@/hooks/useChat";
+import useSpeechToText from "@/hooks/useSpeechToText";
+import useTextToSpeech from "@/hooks/useTextToSpeech";
 
 export default function Chat() {
-  const { fullname, isMale, age, level, hobbies } = useLocalUserStore();
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: `Hi ${fullname}, I'm your virtual teacher, how can I help you today?`, isUser: false },
-  ]);
-  const [inputMessage, setInputMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  // Sử dụng các custom hooks
+  const { 
+    messages, 
+    inputMessage, 
+    setInputMessage, 
+    isLoading, 
+    showTextInput, 
+    setShowTextInput,
+    scrollViewRef,
+    sendMessage 
+  } = useChat();
   
-  const [isRecording, setIsRecording] = useState(false);
-  const [recording, setRecording] = useState<Audio.Recording | null>(null);
-  const [showTextInput, setShowTextInput] = useState(false);
-
-  // Tạo ref cho ScrollView
-  const scrollViewRef = useRef<ScrollView>(null);
+  const {
+    isRecording,
+    isProcessing,
+    startRecording,
+    stopRecording
+  } = useSpeechToText();
   
-  // Theo dõi thay đổi của messages để scroll xuống dưới
-  useEffect(() => {
-    if (scrollViewRef.current) {
-      // Đợi một chút để đảm bảo UI đã render
-      setTimeout(() => {
-        scrollViewRef.current?.scrollToEnd({ animated: true });
-      }, 100);
-    }
-  }, [messages]);
+  const {
+    currentPlayingId,
+    playMessageAudio,
+    stopPlayback
+  } = useTextToSpeech();
 
+  // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
     if (!inputMessage.trim()) return;
     
     const text = inputMessage;
-    setInputMessage(""); // Xóa input ngay lập tức
-    await processUserMessage(text);
+    setInputMessage("");
+    await sendMessage(text, playMessageAudio);
   };
 
-  async function startRecording() {
+  // Xử lý khi người dùng dừng ghi âm
+  const handleStopRecording = async () => {
     try {
-      // Đặt trạng thái ghi âm trước khi bắt đầu ghi âm thực sự
-      setIsRecording(true);
+      const text = await stopRecording();
       
-      // Xin quyền sử dụng microphone
-      const permission = await Audio.requestPermissionsAsync();
-      if (permission.status !== 'granted') {
-        setIsRecording(false); // Reset trạng thái nếu không được cấp quyền
-        alert('Cần cấp quyền truy cập microphone để sử dụng tính năng này');
-        return;
-      }
-
-      await Audio.setAudioModeAsync({
-        allowsRecordingIOS: true,
-        playsInSilentModeIOS: true,
-      });
-
-      const { recording } = await Audio.Recording.createAsync(
-        Audio.RecordingOptionsPresets.HIGH_QUALITY
-      );
-      
-      setRecording(recording);
-    } catch (err) {
-      console.error('Failed to start recording', err);
-      setIsRecording(false); // Reset trạng thái nếu có lỗi
-    }
-  }
-
-  async function stopRecording() {
-    if (!recording) {
-      setIsRecording(false); // Đảm bảo reset trạng thái nếu không có recording
-      return;
-    }
-
-    try {
-      setIsRecording(false);
-      await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      setRecording(null);
-
-      if (uri) {
-        setIsLoading(true);
-        const text = await transcribeAudio(uri);
-        
-        if (text) {
-          await processUserMessage(text);
-        }
+      if (text) {
+        await sendMessage(text, playMessageAudio);
       }
     } catch (error) {
-      console.error('Error processing audio:', error);
-      alert('Có lỗi xảy ra khi xử lý file ghi âm');
-      setIsRecording(false);
-    } finally {
-      setIsLoading(false);
+      console.error('Error processing voice:', error);
     }
-  }
-
-  async function transcribeAudio(uri: string): Promise<string | null> {
-    try {
-      const formData = new FormData();
-      formData.append('file', {
-        uri,
-        name: 'audio.m4a',
-        type: 'audio/m4a',
-      } as any);
-      formData.append('apiKey', useAPIKeyStore.getState().apiKey);
-
-      console.log("Start transcribing audio...");
-      console.log("formData", formData);
-      const response = await fetch('/api/chat/transcribe', {
-        method: 'POST',
-        body: formData,
-      });
-      
-      if (!response.ok) {
-        throw new Error(`Transcription API error: ${response.status}`);
-      }
-      
-      const { text } = await response.json();
-      return text || null;
-    } catch (error) {
-      console.error('Transcription error:', error);
-      return null;
-    }
-  }
-
-  async function processUserMessage(text: string) {
-    // Thêm tin nhắn của user
-    const userMessage = { id: Date.now(), text, isUser: true };
-    
-    // Cập nhật UI với tin nhắn người dùng
-    setMessages(prev => [...prev, userMessage]);
-    setIsLoading(true);
-    
-    try {
-      // Lấy tất cả tin nhắn bao gồm tin nhắn mới
-      const allMessages = [...messages, userMessage];
-      
-      // Chuyển đổi sang định dạng API
-      const messageHistory = allMessages.map(msg => ({
-        role: msg.isUser ? "user" : "assistant",
-        content: msg.text
-      })) as ChatMessage[];
-      
-      // Gọi API để lấy phản hồi
-      const responseData = await fetchChatResponse(messageHistory);
-      
-      // Thêm phản hồi vào danh sách tin nhắn
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        text: responseData.content,
-        isUser: false
-      }]);
-    } catch (error) {
-      // Xử lý lỗi
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        text: "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
-        isUser: false
-      }]);
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  async function fetchChatResponse(messageHistory: ChatMessage[]) {
-    const response = await fetch('/api/chat/message', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        messages: messageHistory,
-        apiKey: useAPIKeyStore.getState().apiKey
-      }),
-    });
-    
-    if (!response.ok) {
-      throw new Error(`Chat API error: ${response.status}`);
-    }
-    
-    return await response.json();
-  }
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
@@ -214,17 +75,6 @@ export default function Chat() {
               switch (parameter) {
                 case _gl.UNPACK_FLIP_Y_WEBGL:
                   return pixelStorei(...args);
-              }
-            };
-            
-            const originalWarn = console.warn;
-            console.warn = function filterWarning(...args) {
-              if (
-                typeof args[0] === 'string' &&
-                !args[0].includes('THREE.PropertyBinding') &&
-                !args[0].includes('material.dispersion')
-              ) {
-                originalWarn.apply(console, args);
               }
             };
           }}
@@ -252,7 +102,7 @@ export default function Chat() {
           className="flex-1 p-4"
           contentContainerStyle={{ 
             flexGrow: 1,
-            paddingBottom: isRecording ? 60 : 20 // Thêm padding bottom lớn hơn khi đang ghi âm
+            paddingBottom: isRecording ? 60 : 20 
           }}
         >
           {messages.map((message) => (
@@ -274,11 +124,38 @@ export default function Chat() {
                 >
                   {message.text}
                 </Text>
+                
+                {/* Hiển thị nút play/stop và trạng thái phát cho tin nhắn của assistant */}
+                {!message.isUser && (
+                  <View className="mt-2 flex-row items-center">
+                    <TouchableOpacity 
+                      onPress={() => 
+                        currentPlayingId === message.id 
+                          ? stopPlayback() 
+                          : playMessageAudio(message)
+                      }
+                    >
+                      <View className={`flex-row items-center px-2 py-1 rounded-full ${
+                        currentPlayingId === message.id ? 'bg-blue-100' : 'bg-gray-100'
+                      }`}>
+                        <Ionicons 
+                          name={currentPlayingId === message.id ? "stop-circle" : "volume-medium"} 
+                          size={16} 
+                          color={currentPlayingId === message.id ? "#f43f5e" : "#555"} 
+                        />
+                        <Text className={`text-xs ml-1 ${
+                          currentPlayingId === message.id ? 'text-red-500' : 'text-gray-500'
+                        }`}>
+                          {currentPlayingId === message.id ? "Dừng" : "Nghe"}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </View>
           ))}
           
-          {/* Thêm một View trống ở cuối để tạo thêm không gian */}
           <View style={{ height: isRecording ? 40 : 20 }} />
         </ScrollView>
 
@@ -312,10 +189,10 @@ export default function Chat() {
             <View className="flex-1 items-center">
               <TouchableOpacity 
                 onPressIn={startRecording}
-                onPressOut={stopRecording}
+                onPressOut={handleStopRecording}
                 className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
-                disabled={isLoading}
-                activeOpacity={0.7} // Giảm độ mờ khi nhấn để thấy rõ hơn
+                disabled={isLoading || isProcessing}
+                activeOpacity={0.7}
               >
                 <Ionicons 
                   name={isRecording ? "mic" : "mic-outline"} 
@@ -328,13 +205,20 @@ export default function Chat() {
                   Đang ghi âm...
                 </Text>
               )}
+              {isProcessing && (
+                <Text className="text-xs text-gray-500 mt-1">
+                  Đang xử lý...
+                </Text>
+              )}
             </View>
           )}
 
           <TouchableOpacity 
             onPress={handleSend}
-            className={`w-10 h-10 ${isLoading ? 'bg-gray-400' : 'bg-blue-500'} rounded-full items-center justify-center`}
-            disabled={isLoading || (!showTextInput && !inputMessage)}
+            disabled={!inputMessage.trim() || isLoading}
+            className={`w-10 h-10 rounded-full items-center justify-center ${
+              !inputMessage.trim() || isLoading ? 'bg-gray-300' : 'bg-blue-500'
+            }`}
           >
             {isLoading ? (
               <ActivityIndicator color="white" size="small" />

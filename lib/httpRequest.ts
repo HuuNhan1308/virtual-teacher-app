@@ -3,7 +3,7 @@ import { backendConfig } from "@/config/config";
 
 const httpRequest = axios.create({
   baseURL: backendConfig.backendUrl,
-  timeout: 10000,
+  timeout: 30000,
   headers: {
     "Content-Type": "application/json",
   },
