@@ -1,69 +1,58 @@
 import { Canvas } from "@react-three/fiber/native";
-import React, { Suspense, useState } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator } from "react-native";
+import React, { Suspense } from "react";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, LogBox } from "react-native";
 import GirlFriend from "@/components/GirlFriend";
-import { Environment, OrbitControls } from "@react-three/drei/native";
+import { Environment } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
-import { sendChatMessage } from "@/services/chatServices";
-import { ApiResponse } from "@/types";
-import useLocalUserStore from "@/store/LocalUserStore";
-
-interface Message {
-  id: number;
-  text: string;
-  isUser: boolean;
-}
+import useChat from "@/hooks/useChat";
+import useSpeechToText from "@/hooks/useSpeechToText";
+import useTextToSpeech from "@/hooks/useTextToSpeech";
 
 export default function Chat() {
-  const { fullname, isMale, age, level, hobbies } = useLocalUserStore();
-  const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: `Hi ${fullname}, I'm your virtual teacher, how can I help you today?`, isUser: false },
-  ]);
-  const [inputMessage, setInputMessage] = useState("");
-  const [isLoading, setIsLoading] = useState(false);
+  // Sử dụng các custom hooks
+  const { 
+    messages, 
+    inputMessage, 
+    setInputMessage, 
+    isLoading, 
+    showTextInput, 
+    setShowTextInput,
+    scrollViewRef,
+    sendMessage 
+  } = useChat();
+  
+  const {
+    isRecording,
+    isProcessing,
+    startRecording,
+    stopRecording
+  } = useSpeechToText();
+  
+  const {
+    currentPlayingId,
+    playMessageAudio,
+    stopPlayback
+  } = useTextToSpeech();
 
+  // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
     if (!inputMessage.trim()) return;
     
-    // Thêm tin nhắn của user
-    const userMessage = inputMessage;
-    setMessages(prev => [...prev, {
-      id: Date.now(),
-      text: userMessage,
-      isUser: true
-    }]);
+    const text = inputMessage;
     setInputMessage("");
-    setIsLoading(true);
+    await sendMessage(text, playMessageAudio);
+  };
 
+  // Xử lý khi người dùng dừng ghi âm
+  const handleStopRecording = async () => {
     try {
-      // Convert messages history to API format
-      const messageHistory = messages.map(msg => ({
-        role: msg.isUser ? "user" : "assistant",
-        content: msg.text
-      }));
-
-      // Add current message
-      messageHistory.push({ role: "user", content: userMessage });
-
-      console.log("messageHistory", messageHistory);
+      const text = await stopRecording();
       
-      const response: ApiResponse = await sendChatMessage(messageHistory);
-      
-      // Add response from API
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        text: response.data.content,
-        isUser: false
-      }]);
+      if (text) {
+        await sendMessage(text, playMessageAudio);
+      }
     } catch (error) {
-      // Thêm tin nhắn lỗi
-      setMessages(prev => [...prev, {
-        id: Date.now() + 1,
-        text: "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.",
-        isUser: false
-      }]);
-    } finally {
-      setIsLoading(false);
+      console.error('Error processing voice:', error);
     }
   };
 
@@ -88,17 +77,6 @@ export default function Chat() {
                   return pixelStorei(...args);
               }
             };
-            
-            const originalWarn = console.warn;
-            console.warn = function filterWarning(...args) {
-              if (
-                typeof args[0] === 'string' &&
-                !args[0].includes('THREE.PropertyBinding') &&
-                !args[0].includes('material.dispersion')
-              ) {
-                originalWarn.apply(console, args);
-              }
-            };
           }}
         >
           <color attach="background" args={["#f5f5f5"]} />
@@ -119,7 +97,14 @@ export default function Chat() {
       {/* Chat Container */}
       <View className="flex-[0.75] bg-white m-4 rounded-[20px] shadow-lg">
         {/* Messages Area */}
-        <ScrollView className="flex-1 p-4">
+        <ScrollView 
+          ref={scrollViewRef}
+          className="flex-1 p-4"
+          contentContainerStyle={{ 
+            flexGrow: 1,
+            paddingBottom: isRecording ? 60 : 20 
+          }}
+        >
           {messages.map((message) => (
             <View 
               key={message.id} 
@@ -139,25 +124,101 @@ export default function Chat() {
                 >
                   {message.text}
                 </Text>
+                
+                {/* Hiển thị nút play/stop và trạng thái phát cho tin nhắn của assistant */}
+                {!message.isUser && (
+                  <View className="mt-2 flex-row items-center">
+                    <TouchableOpacity 
+                      onPress={() => 
+                        currentPlayingId === message.id 
+                          ? stopPlayback() 
+                          : playMessageAudio(message)
+                      }
+                    >
+                      <View className={`flex-row items-center px-2 py-1 rounded-full ${
+                        currentPlayingId === message.id ? 'bg-blue-100' : 'bg-gray-100'
+                      }`}>
+                        <Ionicons 
+                          name={currentPlayingId === message.id ? "stop-circle" : "volume-medium"} 
+                          size={16} 
+                          color={currentPlayingId === message.id ? "#f43f5e" : "#555"} 
+                        />
+                        <Text className={`text-xs ml-1 ${
+                          currentPlayingId === message.id ? 'text-red-500' : 'text-gray-500'
+                        }`}>
+                          {currentPlayingId === message.id ? "Dừng" : "Nghe"}
+                        </Text>
+                      </View>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             </View>
           ))}
+          
+          <View style={{ height: isRecording ? 40 : 20 }} />
         </ScrollView>
 
         {/* Input Area */}
         <View className="flex-row items-center p-4 border-t border-gray-200">
-          <TextInput
-            className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
-            placeholder="Nhập tin nhắn..."
-            value={inputMessage}
-            onChangeText={setInputMessage}
-            multiline
-            editable={!isLoading}
-          />
+          <TouchableOpacity 
+            onPress={() => setShowTextInput(true)}
+            className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+          >
+            <Ionicons name="keypad-outline" size={20} color="white" />
+          </TouchableOpacity>
+
+          {showTextInput ? (
+            <View className="flex-1 flex-row items-center mx-2">
+              <TextInput
+                className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
+                placeholder="Nhập tin nhắn..."
+                value={inputMessage}
+                onChangeText={setInputMessage}
+                multiline
+                editable={!isLoading}
+              />
+              <TouchableOpacity 
+                onPress={() => setShowTextInput(false)}
+                className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+              >
+                <Ionicons name="mic-outline" size={20} color="white" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <View className="flex-1 items-center">
+              <TouchableOpacity 
+                onPressIn={startRecording}
+                onPressOut={handleStopRecording}
+                className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
+                disabled={isLoading || isProcessing}
+                activeOpacity={0.7}
+              >
+                <Ionicons 
+                  name={isRecording ? "mic" : "mic-outline"} 
+                  size={24} 
+                  color="white" 
+                />
+              </TouchableOpacity>
+              {isRecording && (
+                <Text className="text-xs text-gray-500 mt-1">
+                  Đang ghi âm...
+                </Text>
+              )}
+              {isProcessing && (
+                <Text className="text-xs text-gray-500 mt-1">
+                  Đang xử lý...
+                </Text>
+              )}
+            </View>
+          )}
+
           <TouchableOpacity 
             onPress={handleSend}
-            className={`w-10 h-10 ${isLoading ? 'bg-gray-400' : 'bg-blue-500'} rounded-full items-center justify-center`}
-            disabled={isLoading}
+            disabled={!inputMessage.trim() || isLoading}
+            className={`w-10 h-10 rounded-full items-center justify-center ${
+              !inputMessage.trim() || isLoading ? 'bg-gray-300' : 'bg-blue-500'
+            }`}
           >
             {isLoading ? (
               <ActivityIndicator color="white" size="small" />

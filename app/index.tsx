@@ -3,30 +3,40 @@ import { Redirect, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useState } from 'react';
 import useAuthStore from '@/store/AuthStore';
+import useAPIKeyStore from '@/store/APIKeyStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getOpenAiKey } from '@/services/staticServices';
 
 export default function Index() {
   const { authenticate, isAuthenticated } = useAuthStore();
+  const { setAPIKey } = useAPIKeyStore();
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const checkStoredToken = async () => {
+    const initializeApp = async () => {
       try {
+        // Check stored token
         const storedToken = await AsyncStorage.getItem('token');
-        console.log("storedToken", storedToken)
         if (storedToken) {
-          console.log("Attempting to authenticate with token");
           await authenticate(storedToken);
-          console.log("Authentication successful");
+        }
+
+        // Get OpenAI key
+        const response = await fetch('/api/setting/openai-key');
+        const { key } = await response.json();
+
+        if (key) {
+          setAPIKey(key);
+          console.log('OpenAI initialized successfully');
         }
       } catch (error) {
-        console.error('Error checking stored token:', error);
+        console.error('Error initializing app:', error);
       } finally {
         setIsLoading(false);
       }
     };
 
-    checkStoredToken();
+    initializeApp();
   }, []);
 
   if (isLoading) {
