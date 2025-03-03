@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import useAPIKeyStore from '@/store/APIKeyStore';
-
+import useLocalUserStore from '@/store/LocalUserStore';
 export default function useTextToSpeech() {
   const [sound, setSound] = useState<Audio.Sound | null>(null);
   const [currentPlayingId, setCurrentPlayingId] = useState<number | null>(null);
@@ -17,7 +17,10 @@ export default function useTextToSpeech() {
       : undefined;
   }, [sound]);
   
-  async function generateSpeech(text: string, voice: string = 'alloy'): Promise<Blob> {
+  async function generateSpeech(text: string): Promise<Blob> {
+    const { teacher } = useLocalUserStore.getState();
+    const voice =  teacher?.code || 'alloy'; // Fallback to 'alloy' if no teacher voice is set
+    
     // Gọi API để tạo file âm thanh từ văn bản
     const response = await fetch('/api/chat/textToSpeech', {
       method: 'POST',
