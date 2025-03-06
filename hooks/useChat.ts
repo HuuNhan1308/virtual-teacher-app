@@ -2,15 +2,10 @@ import { useState, useRef, useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import useAPIKeyStore from '@/store/APIKeyStore';
 import useLocalUserStore from '@/store/LocalUserStore';
-import { ChatMessage } from '@/types';
+import { ChatMessage, Message, OpenAIResponse } from '@/types';
 import { sendChatMessage } from '@/services/chatServices';
 import { getEntranceConversationPrompt } from '@/services/teacherServices';
 
-export interface Message {
-  id: number;
-  text: string | null;
-  isUser: boolean;
-}
 
 export default function useChat() {
   const [messages, setMessages] = useState<Message[]>([
@@ -48,27 +43,33 @@ export default function useChat() {
     }
   }, [messages]);
 
+  async function fetchChatResponse(messageHistory: ChatMessage[]) {
+    const apiKey = useAPIKeyStore.getState().apiKey;
+    const response = await sendChatMessage(messageHistory, apiKey);
+    return response;
+  }
+
   async function sendMessage(text: string, callback: (message: Message) => Promise<void>) {
     if (!text.trim()) return;
     
-    // Thêm tin nhắn của user
+    // Add user message
     const userMessage = { id: Date.now(), text, isUser: true };
     
-    // Cập nhật UI với tin nhắn người dùng
+    // Update UI with user message
     setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
     
     try {
-      // Lấy tất cả tin nhắn bao gồm tin nhắn mới
+      // Get all messages including the new one
       const allMessages = [...messages, userMessage];
       
-      // Chuyển đổi sang định dạng API
+      // Convert to API format
       const messageHistory = allMessages.map(msg => ({
         role: msg.isUser ? "user" : "assistant",
         content: msg.text
       })) as ChatMessage[];
       
-      // Thêm system prompt nếu có
+      // Add system prompt if exists
       if (systemPrompt) {
         messageHistory.unshift({
           role: "system",
@@ -76,24 +77,29 @@ export default function useChat() {
         });
       }
       
-      // Gọi API để lấy phản hồi
+      // Call API to get response
       const responseData = await fetchChatResponse(messageHistory);
-      const assistantResponse = responseData.content;
+      console.log('Response data:', responseData);
+
+      // Parse the response as OpenAIResponse
+      const openAIResponse = responseData as unknown as OpenAIResponse;
       
-      // Thêm phản hồi vào danh sách tin nhắn
+      // Add response to message list
       const newMessageId = Date.now() + 1;
       const newMessage = {
         id: newMessageId,
-        text: assistantResponse,
+        text: openAIResponse.answer,
+        translation: openAIResponse.translation,
+        progress: openAIResponse.progress,
         isUser: false
       };
       
       setMessages(prev => [...prev, newMessage]);
       
-      // Gọi callback để xử lý tin nhắn mới (ví dụ: phát âm thanh)
+      // Call callback to handle new message (e.g. play audio)
       await callback(newMessage);
     } catch (error) {
-      // Xử lý lỗi
+      // Handle error
       const errorMessage = "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.";
       
       const errorMsg = {
@@ -104,17 +110,11 @@ export default function useChat() {
       
       setMessages(prev => [...prev, errorMsg]);
       
-      // Gọi callback với thông báo lỗi
+      // Call callback with error message
       await callback(errorMsg);
     } finally {
       setIsLoading(false);
     }
-  }
-
-  async function fetchChatResponse(messageHistory: ChatMessage[]) {
-    const apiKey = useAPIKeyStore.getState().apiKey;
-    console.log('Fetching chat response with message history:', messageHistory);
-    return await sendChatMessage(messageHistory, apiKey);
   }
 
   return {

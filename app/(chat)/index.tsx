@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
+import Message from "@/components/Message";
 
 export default function Chat() {
   // Sử dụng các custom hooks
@@ -23,11 +24,9 @@ export default function Chat() {
   
   const {
     isRecording,
-    isProcessing,
     startRecording,
     stopRecording
   } = useSpeechToText();
-  
   const {
     currentPlayingId,
     playMessageAudio,
@@ -106,54 +105,12 @@ export default function Chat() {
           }}
         >
           {messages.map((message) => (
-            <View 
-              key={message.id} 
-              className={`mb-4 flex-row ${message.isUser ? 'justify-end' : 'justify-start'}`}
-            >
-              <View 
-                className={`p-3 rounded-2xl max-w-[80%] ${
-                  message.isUser 
-                    ? 'bg-blue-500 rounded-tr-none' 
-                    : 'bg-gray-200 rounded-tl-none'
-                }`}
-              >
-                <Text 
-                  className={`${
-                    message.isUser ? 'text-white' : 'text-gray-800'
-                  }`}
-                >
-                  {message.text}
-                </Text>
-                
-                {/* Hiển thị nút play/stop và trạng thái phát cho tin nhắn của assistant */}
-                {!message.isUser && (
-                  <View className="mt-2 flex-row items-center">
-                    <TouchableOpacity 
-                      onPress={() => 
-                        currentPlayingId === message.id 
-                          ? stopPlayback() 
-                          : playMessageAudio(message)
-                      }
-                    >
-                      <View className={`flex-row items-center px-2 py-1 rounded-full ${
-                        currentPlayingId === message.id ? 'bg-blue-100' : 'bg-gray-100'
-                      }`}>
-                        <Ionicons 
-                          name={currentPlayingId === message.id ? "stop-circle" : "volume-medium"} 
-                          size={16} 
-                          color={currentPlayingId === message.id ? "#f43f5e" : "#555"} 
-                        />
-                        <Text className={`text-xs ml-1 ${
-                          currentPlayingId === message.id ? 'text-red-500' : 'text-gray-500'
-                        }`}>
-                          {currentPlayingId === message.id ? "Dừng" : "Nghe"}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-            </View>
+            <Message
+              key={message.id}
+              message={message}
+              onPlay={!message.isUser ? playMessageAudio : undefined}
+              isPlaying={currentPlayingId === message.id}
+            />
           ))}
           
           <View style={{ height: isRecording ? 40 : 20 }} />
@@ -191,11 +148,11 @@ export default function Chat() {
                 onPressIn={startRecording}
                 onPressOut={handleStopRecording}
                 className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
-                disabled={isLoading || isProcessing}
+                disabled={isLoading}
                 activeOpacity={0.7}
               >
                 <Ionicons 
-                  name={isRecording ? "mic" : "mic-outline"} 
+                  name={isRecording ? "mic" : "mic-outline"}
                   size={24} 
                   color="white" 
                 />
@@ -203,11 +160,6 @@ export default function Chat() {
               {isRecording && (
                 <Text className="text-xs text-gray-500 mt-1">
                   Đang ghi âm...
-                </Text>
-              )}
-              {isProcessing && (
-                <Text className="text-xs text-gray-500 mt-1">
-                  Đang xử lý...
                 </Text>
               )}
             </View>
