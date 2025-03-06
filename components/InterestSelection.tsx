@@ -14,6 +14,8 @@ interface InterestSelectionProps {
 
 const InterestSelection: React.FC<InterestSelectionProps> = ({ onComplete }) => {
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
+  const [interests, setInterests] = useState<Interest[]>([]);
+  const [loading, setLoading] = useState(true);
   const MAX_SELECTIONS = 3;
 
   useEffect(() => {
@@ -55,6 +57,14 @@ const InterestSelection: React.FC<InterestSelectionProps> = ({ onComplete }) => 
       return prev;
     });
   };
+
+  if (loading) {
+    return (
+      <View className="flex-1 items-center justify-center">
+        <ActivityIndicator size="large" color="#0286FF" />
+      </View>
+    );
+  }
 
   return (
     <View className="flex-1 items-center justify-start px-8 mt-20">

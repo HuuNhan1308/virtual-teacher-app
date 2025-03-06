@@ -5,23 +5,39 @@ import {
   TouchableOpacity,
   View,
   Image,
+  BackHandler,
 } from "react-native";
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useCallback } from "react";
 import Swiper from "react-native-swiper";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import GenderSelection from "@/components/GenderSelection";
 import AgeGroupSelection from "@/components/AgeGroupSelection";
 import NameInput from "@/components/NameInput";
-import InterestSelection from "@/components/InterestSelection";
 import useLocalUserStore from "@/store/LocalUserStore";
-import VirtualTeacherSelection from "@/components/VirtualTeacherSelection";
-import { Teacher } from "@/types";
 
 const BasicSetup = () => {
   const swiperRef = useRef<Swiper>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const { setUserData, hobbies, goals, isMale, age, level, fullname } =
-    useLocalUserStore();
+  const { setUserData } = useLocalUserStore();
+
+  useFocusEffect(
+    useCallback(() => {
+      const onBackPress = () => {
+        if (activeIndex > 0) {
+          swiperRef.current?.scrollBy(-1);
+          return true; // Prevent default behavior
+        }
+        return false; // Let default behavior happen
+      };
+
+      BackHandler.addEventListener('hardwareBackPress', onBackPress);
+
+      return () => {
+        BackHandler.removeEventListener('hardwareBackPress', onBackPress);
+      };
+    }, [activeIndex])
+  );
+
   return (
     <SafeAreaView className="flex h-full items-center justify-between bg-white">
       {activeIndex > 0 && (
@@ -68,18 +84,7 @@ const BasicSetup = () => {
         <NameInput
           onNameSubmit={(fullname: string) => {
             setUserData({ fullname: fullname });
-            swiperRef.current?.scrollBy(1);
-          }}
-        />
-        <InterestSelection
-          onComplete={(hobbies: string) => {
-            setUserData({ hobbies: hobbies });
-            swiperRef.current?.scrollBy(1);
-          }}
-        />
-        <VirtualTeacherSelection
-          onSelectTeacher={(teacher: Teacher) => {
-            router.push("/(chat)");
+            router.push("/(setup)/persona-setup");
           }}
         />
       </Swiper>

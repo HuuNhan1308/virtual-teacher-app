@@ -1,28 +1,23 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
-interface UserData {
-  hobbies: string;
-  goals: string;
-  isMale: boolean;
-  age: string;
-  level: string;
-  fullname: string;
-}
+import { UserData, UserDataPersona } from '@/types/User.model';
 
 interface LocalUserState extends UserData {
   setUserData: (data: Partial<UserData>) => void;
   saveToStorage: () => Promise<void>;
   loadFromStorage: () => Promise<void>;
+  logUserData: () => void;
+  getUserPersona: () => UserDataPersona;
 }
 
-const useLocalUserStore = create<LocalUserState>((set) => ({
+const useLocalUserStore = create<LocalUserState>((set, get) => ({
   hobbies: '',
   goals: '',
   isMale: false,
   age: '',
   level: '',
   fullname: '',
+  teacher: null,
   setUserData: (data: Partial<UserData>) => set((state) => ({
     ...state,
     ...data
@@ -36,13 +31,15 @@ const useLocalUserStore = create<LocalUserState>((set) => ({
         isMale: state.isMale,
         age: state.age,
         level: state.level,
-        fullname: state.fullname
+        fullname: state.fullname,
+        teacher: state.teacher
       };
       await AsyncStorage.setItem('localUserData', JSON.stringify(userData));
     } catch (error) {
       console.error('Error saving user data:', error);
     }
   },
+  
   loadFromStorage: async () => {
     try {
       const userData = await AsyncStorage.getItem('localUserData');

@@ -30,7 +30,7 @@ module.exports = () => ({
       [
         "expo-router",
         {
-          "origin": "http://192.168.21.123:8081"
+          "origin": "http://192.168.100.210:8081"
         }
       ],
       [

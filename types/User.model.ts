@@ -1,3 +1,5 @@
+import { Teacher } from "./Teacher.model";
+
 export interface User {
     id: number;
     username: string;
