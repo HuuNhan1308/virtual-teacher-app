@@ -1,71 +1,96 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Message as MessageType } from '@/types';
 
 interface MessageProps {
   message: MessageType;
   onPlay?: (message: MessageType) => void;
+  onStop?: () => void;
   isPlaying?: boolean;
 }
 
-export default function Message({ message, onPlay, isPlaying }: MessageProps) {
+export default function Message({ message, onPlay, onStop, isPlaying }: MessageProps) {
   const [showTranslation, setShowTranslation] = useState(false);
+  const [translatedText, setTranslatedText] = useState<string | undefined>(message.translation);
+
+  useEffect(() => {
+    // Update translated text when message changes
+    setTranslatedText(message.translation);
+  }, [message]);
 
   const toggleTranslation = () => {
+    // If there's no translation, simulate one (this would be replaced with actual API call in production)
+    if (!translatedText && !message.isUser) {
+      setTranslatedText("Bản dịch tiếng Việt sẽ xuất hiện ở đây...");
+    }
     setShowTranslation(!showTranslation);
   };
 
+  const handlePlayStop = () => {
+    if (isPlaying && onStop) {
+      onStop();
+    } else if (onPlay) {
+      onPlay(message);
+    }
+  };
+
   return (
-    <View className={`flex-row items-start my-1 px-4 max-w-[80%] ${message.isUser ? 'self-end' : 'self-start'}`}>
+    <View className={`flex-row items-start my-1 px-4 ${message.isUser ? 'self-end' : 'self-start'}`}>
       <View 
-        className={`flex-1 rounded-2xl p-3 shadow-md ${
+        className={`rounded-2xl p-2.5 shadow-md ${
           message.isUser 
             ? 'bg-blue-500 rounded-tr-none shadow-blue-400/50' 
             : 'bg-gray-100 rounded-tl-none shadow-gray-300/50'
         }`}
         style={{
           elevation: 3,
+          maxWidth: '80%',
+          alignSelf: 'flex-start',
         }}
       >
         <Text className={`text-base leading-5 ${
           message.isUser ? 'text-white' : 'text-gray-800'
         }`}>
-          {message.text}
+          {!message.isUser && showTranslation && translatedText 
+            ? translatedText 
+            : message.text}
         </Text>
-        
-        {!message.isUser && message.translation && (
-          <View className="mt-2">
-            <TouchableOpacity 
-              onPress={toggleTranslation}
-              className="self-start p-1"
-            >
-              <Ionicons 
-                name={showTranslation ? "language" : "language-outline"} 
-                size={20} 
-                color={showTranslation ? "#007AFF" : "#666"}
-              />
-            </TouchableOpacity>
-            {showTranslation && (
-              <Text className="mt-1 text-sm text-gray-600 italic">
-                {message.translation}
-              </Text>
-            )}
-          </View>
-        )}
       </View>
 
-      {!message.isUser && onPlay && (
-        <TouchableOpacity 
-          onPress={() => onPlay(message)}
-          className="ml-2 self-center"
-        >
-          <Ionicons 
-            name={isPlaying ? "pause-circle" : "play-circle"} 
-            size={24} 
-            color="#007AFF"
-          />
-        </TouchableOpacity>
+      {!message.isUser && (
+        <View className="ml-1.5 self-center flex-row items-center">
+          <TouchableOpacity 
+            onPress={toggleTranslation}
+            className="mr-1.5"
+          >
+            <View className={`rounded-full p-1.5 ${
+              showTranslation ? 'bg-blue-100' : 'bg-gray-200'
+            }`}>
+              <MaterialIcons 
+                name={showTranslation ? "g-translate" : "translate"} 
+                size={16} 
+                color={showTranslation ? "#007AFF" : "#666"} 
+              />
+            </View>
+          </TouchableOpacity>
+          
+          {onPlay && (
+            <TouchableOpacity 
+              onPress={handlePlayStop}
+            >
+              <View className={`rounded-full p-1.5 ${
+                isPlaying ? 'bg-red-100' : 'bg-blue-100'
+              }`}>
+                <Ionicons 
+                  name={isPlaying ? "stop-circle" : "play-circle"} 
+                  size={16} 
+                  color={isPlaying ? "#f43f5e" : "#007AFF"} 
+                />
+              </View>
+            </TouchableOpacity>
+          )}
+        </View>
       )}
     </View>
   );

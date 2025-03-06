@@ -1,31 +1,57 @@
-import { ChatMessage } from "@/types";
+import { ChatMessage, Message, OpenAIResponse } from '@/types';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
 import { Platform } from 'react-native';
 
-export const sendChatMessage = async (messages: ChatMessage[], apiKey: string) => {
+export const sendChatMessage = async (messages: Message[], apiKey: string, systemPrompt: string | null = null) => {
   try {
-    if (!Array.isArray(messages)) {
-      throw new Error("Invalid messages format");
-    }
-    
     if (!apiKey) {
       throw new Error("OpenAI API key not provided");
     }
-    
+
+    // Create OpenAI instance
     const openai = new OpenAI({ apiKey });
+
+    // Prepare messages for OpenAI API
+    const formattedMessages: Array<{ role: 'user' | 'assistant' | 'system', content: string }> = [];
     
-    const completion = await openai.chat.completions.create({
-      messages: messages.map((msg: ChatMessage) => ({
-        role: msg.role as 'user' | 'assistant' | 'system',
-        content: msg.content
-      })),
-      model: "gpt-4o-mini",
+    // Add system prompt if exists
+    if (systemPrompt) {
+      formattedMessages.push({
+        role: 'system',
+        content: systemPrompt
+      });
+    }
+    
+    // Add user and assistant messages
+    messages.forEach(msg => {
+      if (msg.isUser) {
+        formattedMessages.push({
+          role: 'user',
+          content: msg.text
+        });
+      } else {
+        // For assistant messages, use rawContent directly if available
+        formattedMessages.push({
+          role: 'assistant',
+          content: msg.rawContent || ""
+        });
+      }
     });
-    
-    return completion.choices[0].message;
+
+    console.log('Formatted messages:', formattedMessages);
+
+    // Call OpenAI API using the SDK and return raw completion
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: formattedMessages,
+    });
+
+    const content = completion.choices[0]?.message?.content || "";
+    console.log('Raw OpenAI response:', content);
+    return content;
   } catch (error) {
-    console.error("Error sending chat message:", error);
+    console.error('Error sending chat message:', error);
     throw error;
   }
 };
@@ -41,15 +67,11 @@ export const transcribeAudio = async (audioUri: string, apiKey: string) => {
       throw new Error("OpenAI API key not provided");
     }
 
-    // Get file info first
     const fileInfo = await FileSystem.getInfoAsync(audioUri);
-    console.log("File info:", fileInfo);
 
     if (!fileInfo.exists) {
       throw new Error("Audio file does not exist");
     }
-
-    console.log("Uploading audio file:", audioUri);
 
     // Use FileSystem.uploadAsync for better file handling
     const response = await FileSystem.uploadAsync(
@@ -70,8 +92,6 @@ export const transcribeAudio = async (audioUri: string, apiKey: string) => {
         },
       }
     );
-
-    console.log("OpenAI Response:", response);
 
     if (response.status !== 200) {
       const errorText = response.body;

@@ -45,6 +45,8 @@ export default function Chat() {
   // Xử lý khi người dùng dừng ghi âm
   const handleStopRecording = async () => {
     try {
+      if (!isRecording) return;
+      
       const text = await stopRecording();
       
       if (text) {
@@ -109,6 +111,7 @@ export default function Chat() {
               key={message.id}
               message={message}
               onPlay={!message.isUser ? playMessageAudio : undefined}
+              onStop={!message.isUser ? stopPlayback : undefined}
               isPlaying={currentPlayingId === message.id}
             />
           ))}

@@ -14,11 +14,9 @@ export default function useTextToSpeech() {
   useEffect(() => {
     return () => {
       if (sound) {
-        console.log('Unloading Sound');
         sound.unloadAsync();
       }
       if (currentAudioFile) {
-        console.log('Cleaning up audio file');
         FileSystem.deleteAsync(currentAudioFile, { idempotent: true }).catch(console.error);
       }
     };

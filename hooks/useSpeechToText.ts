@@ -42,15 +42,11 @@ export default function useSpeechToText() {
         throw new Error('No recording URI available');
       }
 
-      console.log("Recording URI:", audioUri);
-
       // Get API key
       const apiKey = useAPIKeyStore.getState().apiKey;
 
       // Transcribe audio
-      console.log("Transcribing audio...");
       const result = await transcribeAudioService(audioUri, apiKey);
-      console.log("Transcription successful:", result);
       return result.text || null;
     } catch (error) {
       console.error('Failed to stop recording or transcribe:', error);
@@ -61,7 +57,6 @@ export default function useSpeechToText() {
       if (audioUri) {
         try {
           await FileSystem.deleteAsync(audioUri, { idempotent: true });
-          console.log("Cleaned up audio file:", audioUri);
         } catch (error) {
           console.error('Failed to clean up audio file:', error);
         }

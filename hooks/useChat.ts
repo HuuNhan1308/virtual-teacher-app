@@ -2,14 +2,20 @@ import { useState, useRef, useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import useAPIKeyStore from '@/store/APIKeyStore';
 import useLocalUserStore from '@/store/LocalUserStore';
-import { ChatMessage, Message, OpenAIResponse } from '@/types';
+import { Message, OpenAIResponse } from '@/types';
 import { sendChatMessage } from '@/services/chatServices';
 import { getEntranceConversationPrompt } from '@/services/teacherServices';
 
 
 export default function useChat() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: "Welcome to your English level assessment! I'll ask you a series of questions to evaluate your English proficiency. Please respond in English to the best of your ability. Are you ready to begin?", isUser: false }
+    { 
+      id: 1, 
+      text: "Welcome to your English level assessment! I'll ask you a series of questions to evaluate your English proficiency. Please respond in English to the best of your ability. Are you ready to begin?", 
+      translation: "Chào mừng bạn đến với bài đánh giá trình độ tiếng Anh! Tôi sẽ hỏi bạn một loạt câu hỏi để đánh giá khả năng tiếng Anh của bạn. Vui lòng trả lời bằng tiếng Anh với khả năng tốt nhất của bạn. Bạn đã sẵn sàng bắt đầu chưa?",
+      progress: 0,
+      isUser: false 
+    }
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -26,27 +32,41 @@ export default function useChat() {
         const data = await getEntranceConversationPrompt(userPersona);
         setSystemPrompt(data);
       } catch (error) {
-        console.error('Error fetching entrance prompt:', error);
+        console.error("Error fetching entrance prompt:", error);
       }
     };
     
     fetchEntrancePrompt();
   }, []);
 
-  // Theo dõi thay đổi của messages để scroll xuống dưới
+  // Scroll to bottom whenever messages change
   useEffect(() => {
     if (scrollViewRef.current) {
-      // Đợi một chút để đảm bảo UI đã render
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
   }, [messages]);
 
-  async function fetchChatResponse(messageHistory: ChatMessage[]) {
+  async function fetchChatResponse(messageHistory: Message[]) {
     const apiKey = useAPIKeyStore.getState().apiKey;
-    const response = await sendChatMessage(messageHistory, apiKey);
-    return response;
+    const responseContent = await sendChatMessage(messageHistory, apiKey, systemPrompt);
+    
+    try {
+      const parsedResponse = JSON.parse(responseContent) as OpenAIResponse;
+      return { parsedResponse, responseContent };
+    } catch (error) {
+      console.error('Error parsing OpenAI response:', error);
+      const fallbackResponse = {
+        answer: "Sorry, there was an error processing your request.",
+        progress: 0,
+        translation: "Xin lỗi, đã có lỗi xảy ra khi xử lý yêu cầu của bạn."
+      } as OpenAIResponse;
+      return { 
+        parsedResponse: fallbackResponse, 
+        responseContent: JSON.stringify(fallbackResponse) 
+      };
+    }
   }
 
   async function sendMessage(text: string, callback: (message: Message) => Promise<void>) {
@@ -62,35 +82,20 @@ export default function useChat() {
     try {
       // Get all messages including the new one
       const allMessages = [...messages, userMessage];
+      console.log('All messages:', allMessages);
       
-      // Convert to API format
-      const messageHistory = allMessages.map(msg => ({
-        role: msg.isUser ? "user" : "assistant",
-        content: msg.text
-      })) as ChatMessage[];
-      
-      // Add system prompt if exists
-      if (systemPrompt) {
-        messageHistory.unshift({
-          role: "system",
-          content: systemPrompt
-        });
-      }
-      
-      // Call API to get response
-      const responseData = await fetchChatResponse(messageHistory);
-      console.log('Response data:', responseData);
-
-      // Parse the response as OpenAIResponse
-      const openAIResponse = responseData as unknown as OpenAIResponse;
+      // Call API to get response and parse it
+      const { parsedResponse, responseContent } = await fetchChatResponse(allMessages);
+      console.log('OpenAI response content:', parsedResponse);
       
       // Add response to message list
       const newMessageId = Date.now() + 1;
       const newMessage = {
         id: newMessageId,
-        text: openAIResponse.answer,
-        translation: openAIResponse.translation,
-        progress: openAIResponse.progress,
+        text: parsedResponse.answer,
+        translation: parsedResponse.translation,
+        progress: parsedResponse.progress,
+        rawContent: responseContent,
         isUser: false
       };
       
@@ -99,6 +104,7 @@ export default function useChat() {
       // Call callback to handle new message (e.g. play audio)
       await callback(newMessage);
     } catch (error) {
+      console.error('Error in sendMessage:', error);
       // Handle error
       const errorMessage = "Xin lỗi, đã có lỗi xảy ra. Vui lòng thử lại sau.";
       
