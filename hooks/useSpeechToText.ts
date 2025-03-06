@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Audio } from 'expo-av';
 import * as FileSystem from 'expo-file-system';
 import useAPIKeyStore from '@/store/APIKeyStore';
@@ -31,54 +31,41 @@ export default function useSpeechToText() {
       return null;
     }
 
+    let audioUri: string | null = null;
+
     try {
       await recording.stopAndUnloadAsync();
       setIsRecording(false);
       
-      const uri = recording.getURI();
-      if (!uri) {
+      audioUri = recording.getURI();
+      if (!audioUri) {
         throw new Error('No recording URI available');
       }
+
+      console.log("Recording URI:", audioUri);
 
       // Get API key
       const apiKey = useAPIKeyStore.getState().apiKey;
 
-      // Create FormData
-      const formData = new FormData();
-      formData.append('file', {
-        uri,
-        type: 'audio/m4a',
-        name: 'recording.m4a'
-      } as any);
-
-      // Use service to transcribe
-      let attempts = 3;
-      let lastError;
-      
-      while (attempts > 0) {
-        try {
-          console.log(`Attempt ${4-attempts}: Transcribing audio...`);
-          const result = await transcribeAudioService(formData, apiKey);
-          console.log("Transcription successful:", result);
-          return result.text || null;
-        } catch (error) {
-          lastError = error;
-          attempts--;
-          
-          if (attempts > 0) {
-            const delay = (4 - attempts) * 1000;
-            console.log(`Retrying in ${delay/1000} seconds...`);
-            await new Promise(resolve => setTimeout(resolve, delay));
-          }
-        }
-      }
-      
-      throw lastError;
+      // Transcribe audio
+      console.log("Transcribing audio...");
+      const result = await transcribeAudioService(audioUri, apiKey);
+      console.log("Transcription successful:", result);
+      return result.text || null;
     } catch (error) {
       console.error('Failed to stop recording or transcribe:', error);
       return null;
     } finally {
       setRecording(null);
+      // Clean up the audio file
+      if (audioUri) {
+        try {
+          await FileSystem.deleteAsync(audioUri, { idempotent: true });
+          console.log("Cleaned up audio file:", audioUri);
+        } catch (error) {
+          console.error('Failed to clean up audio file:', error);
+        }
+      }
     }
   }
 
