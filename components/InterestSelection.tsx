@@ -1,5 +1,12 @@
-import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, FlatList } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, Text, TouchableOpacity, FlatList, ActivityIndicator } from 'react-native';
+import { getHobbies } from "@/services/settingServices";
+
+interface Interest {
+  id: string;
+  emoji: string;
+  name: string;
+}
 
 interface InterestSelectionProps {
   onComplete: (hobbies: string) => void;
@@ -9,24 +16,31 @@ const InterestSelection: React.FC<InterestSelectionProps> = ({ onComplete }) => 
   const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
   const MAX_SELECTIONS = 3;
 
-  const interests = [
-    { id: '1', emoji: '🎨', name: 'Art' },
-    { id: '2', emoji: '🎵', name: 'Music' },
-    { id: '3', emoji: '📚', name: 'Literature' },
-    { id: '4', emoji: '🔬', name: 'Science' },
-    { id: '5', emoji: '💻', name: 'Technology' },
-    { id: '6', emoji: '🏃', name: 'Sports' },
-    { id: '7', emoji: '🌍', name: 'Languages' },
-    { id: '8', emoji: '🧮', name: 'Math' },
-    { id: '9', emoji: '🎮', name: 'Gaming' },
-    { id: '10', emoji: '🎬', name: 'Movies' },
-    { id: '11', emoji: '📸', name: 'Photography' },
-    { id: '12', emoji: '🍳', name: 'Cooking' },
-    { id: '13', emoji: '✈️', name: 'Travel' },
-    { id: '14', emoji: '🎭', name: 'Theater' },
-    { id: '15', emoji: '🎪', name: 'Circus' },
-    { id: '16', emoji: '🎯', name: 'Archery' }
-  ];
+  useEffect(() => {
+    fetchInterests();
+  }, []);
+
+  const fetchInterests = async () => {
+    try {
+      const data = await getHobbies();
+      
+      // Transform the data to include IDs and separate emoji
+      const transformedInterests = data.map((item: string, index: number) => {
+        const [name, emoji] = item.split("//");
+        return {
+          id: (index + 1).toString(),
+          name: name.trim(),
+          emoji: emoji.trim()
+        };
+      });
+      
+      setInterests(transformedInterests);
+    } catch (error) {
+      console.error("Error fetching interests:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const toggleInterest = (id: string) => {
     setSelectedInterests(prev => {

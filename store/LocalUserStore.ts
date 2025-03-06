@@ -53,6 +53,31 @@ const useLocalUserStore = create<LocalUserState>((set) => ({
     } catch (error) {
       console.error('Error loading user data:', error);
     }
+  },
+  
+  logUserData: () => {
+    const state = useLocalUserStore.getState();
+    console.log('User Data:', {
+      fullname: state.fullname,
+      age: state.age,
+      isMale: state.isMale,
+      level: state.level,
+      hobbies: state.hobbies,
+      goals: state.goals,
+      teacher: state.teacher
+    });
+  },
+  
+  getUserPersona: () => {
+    const state = get();
+    return {
+      hobbies: state.hobbies,
+      goals: state.goals,
+      isMale: state.isMale,
+      age: state.age,
+      fullName: state.fullname,
+      virtualTeacherId: state.teacher?.id || null
+    };
   }
 }))
 

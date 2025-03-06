@@ -1,7 +1,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { ScrollView } from 'react-native';
 import useAPIKeyStore from '@/store/APIKeyStore';
+import useLocalUserStore from '@/store/LocalUserStore';
 import { ChatMessage } from '@/types';
+import { sendChatMessage } from '@/services/chatServices';
+import { getEntranceConversationPrompt } from '@/services/teacherServices';
 
 export interface Message {
   id: number;
@@ -11,14 +14,30 @@ export interface Message {
 
 export default function useChat() {
   const [messages, setMessages] = useState<Message[]>([
-    { id: 1, text: `Xin chào, tôi là trợ lý ảo của bạn, tôi có thể giúp gì được cho bạn?`, isUser: false },
+    { id: 1, text: "Welcome to your English level assessment! I'll ask you a series of questions to evaluate your English proficiency. Please respond in English to the best of your ability. Are you ready to begin?", isUser: false }
   ]);
   const [inputMessage, setInputMessage] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showTextInput, setShowTextInput] = useState(false);
+  const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
   
   const scrollViewRef = useRef<ScrollView>(null);
   
+  // Fetch entrance conversation prompt when component mounts
+  useEffect(() => {
+    const fetchEntrancePrompt = async () => {
+      try {
+        const userPersona = useLocalUserStore.getState().getUserPersona();
+        const data = await getEntranceConversationPrompt(userPersona);
+        setSystemPrompt(data);
+      } catch (error) {
+        console.error('Error fetching entrance prompt:', error);
+      }
+    };
+    
+    fetchEntrancePrompt();
+  }, []);
+
   // Theo dõi thay đổi của messages để scroll xuống dưới
   useEffect(() => {
     if (scrollViewRef.current) {
@@ -48,6 +67,14 @@ export default function useChat() {
         role: msg.isUser ? "user" : "assistant",
         content: msg.text
       })) as ChatMessage[];
+      
+      // Thêm system prompt nếu có
+      if (systemPrompt) {
+        messageHistory.unshift({
+          role: "system",
+          content: systemPrompt
+        });
+      }
       
       // Gọi API để lấy phản hồi
       const responseData = await fetchChatResponse(messageHistory);
@@ -85,22 +112,9 @@ export default function useChat() {
   }
 
   async function fetchChatResponse(messageHistory: ChatMessage[]) {
-    const response = await fetch('/api/chat/message', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({ 
-        messages: messageHistory,
-        apiKey: useAPIKeyStore.getState().apiKey
-      }),
-    });
-    
-    if (!response.ok) {
-      throw new Error(`Chat API error: ${response.status}`);
-    }
-    
-    return await response.json();
+    const apiKey = useAPIKeyStore.getState().apiKey;
+    console.log('Fetching chat response with message history:', messageHistory);
+    return await sendChatMessage(messageHistory, apiKey);
   }
 
   return {

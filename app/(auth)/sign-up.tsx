@@ -3,7 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, Alert, ScrollView, Dimensions 
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SignUpRequestModel } from '@/types'
 import { router } from 'expo-router'
-import { signUp } from '@/services/authServices'
+import { register } from '@/services/authServices'
 import { Ionicons } from '@expo/vector-icons'
 
 // Get screen dimensions for responsive design
@@ -87,15 +87,8 @@ export default function SignUp() {
         fullname: formData.fullName
       }
       try {
-        const response = await fetch('/api/auth/register', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(signUpModel),
-        });
-        const data = await response.json();
-        if (data.success) {
+        const response = await register(signUpModel);
+        if (response?.statusCode === 200) {
           Alert.alert('Success', 'Sign up successful')
           router.replace('/(auth)/sign-in')
         }

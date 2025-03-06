@@ -1,4 +1,4 @@
-{
+module.exports = () => ({
   "expo": {
     "name": "hoho-app",
     "slug": "hoho-app",
@@ -15,7 +15,11 @@
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "web": {
       "bundler": "metro",
@@ -49,6 +53,14 @@
     "experiments": {
       "typedRoutes": true
     },
-    "jsEngine": "hermes"
+    "jsEngine": "hermes",
+    "extra": {
+      "router": {
+        "origin": "http://192.168.21.110:8081"
+      },
+      "eas": {
+        "projectId": "120c2138-5441-47e1-839f-603a9fcaea48"
+      }
+    }
   }
-}
+})
