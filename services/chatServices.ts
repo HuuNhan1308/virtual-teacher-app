@@ -1,4 +1,4 @@
-import { ChatMessage, Message, OpenAIResponse } from '@/types';
+import { ChatMessage, EvaluationMessage, Message, OpenAIResponse } from '@/types';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
 import { Platform } from 'react-native';
@@ -38,8 +38,6 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
         });
       }
     });
-
-    console.log('Formatted messages:', formattedMessages);
 
     // Call OpenAI API using the SDK and return raw completion
     const completion = await openai.chat.completions.create({
@@ -133,4 +131,77 @@ export const textToSpeech = async (text: string, apiKey: string, voice: string =
     console.error("Error in text-to-speech conversion:", error);
     throw error;
   }
+};
+
+export const evaluateEnglishLevel = async (messages: EvaluationMessage[], apiKey: string) => {
+  try {
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    // Format conversation content
+    const conversationContent = messages
+      .map(msg => `${msg.isUser ? 'Student' : 'Teacher'}: ${msg.text}`)
+      .join('\n');
+
+    // Create system prompt
+    const systemPrompt = `You are an experienced ESL/EFL teacher tasked with evaluating the English proficiency level of a learner based on a conversation. The conversation content is provided below.
+
+CONVERSATION CONTENT:
+${conversationContent}
+
+EVALUATION OBJECTIVE:
+Assess the learner's English proficiency level according to the CEFR (Common European Framework of Reference for Languages) scale, which includes levels from A1 (Beginner) to C2 (Proficient).
+
+ASSESSMENT CRITERIA:
+- **Grammar and Sentence Structure:** Ability to form correct sentences, use appropriate verb tenses, and handle basic grammatical structures.
+- **Vocabulary:** Range and accuracy of vocabulary used, including common expressions and idioms.
+- **Coherence and Cohesion:** Ability to link ideas logically and maintain a coherent conversation flow.
+
+LEVEL DEFINITIONS:
+- **A1 (Beginner):** Can understand and use familiar, everyday expressions. Can introduce themselves and others and can ask and answer questions about personal details.
+- **A2 (Elementary):** Can understand sentences and frequently used expressions related to areas of most immediate relevance. Can communicate in simple and routine tasks requiring a simple and direct exchange of information.
+- **B1 (Intermediate):** Can understand the main points of clear standard input on familiar matters regularly encountered in work, school, leisure, etc. Can deal with most situations likely to arise while traveling in an area where the language is spoken.
+- **B2 (Upper-Intermediate):** Can understand the main ideas of complex text on both concrete and abstract topics, including technical discussions in their field of specialization. Can interact with a degree of fluency and spontaneity that makes regular interaction with native speakers quite possible.
+- **C1 (Advanced):** Can understand a wide range of demanding, longer texts, and recognize implicit meaning. Can express ideas fluently and spontaneously without much obvious searching for expressions.
+- **C2 (Proficient):** Can understand virtually everything heard or read with ease. Can summarize information from different spoken and written sources, reconstructing arguments and accounts in a coherent presentation.
+
+RESPONSE FORMAT:
+Please respond in JSON format with the following structure:
+{
+  "level": "[The assessed English proficiency level, e.g., A1, A2, B1, B2, C1, C2]",
+  "rationale": "[A brief explanation of why this level was chosen, highlighting specific strengths and weaknesses in grammar, vocabulary, fluency, and coherence]"
+}`;
+
+    // Call OpenAI API
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        }
+      ],
+    });
+
+    const content = completion.choices[0]?.message?.content || "";
+    console.log('English level evaluation:', content);
+
+    try {
+      return JSON.parse(content);
+    } catch (error) {
+      console.error('Error parsing evaluation response:', error);
+      return {
+        level: "Unknown",
+        rationale: "Could not determine level due to parsing error."
+      };
+    }
+  } catch (error) {
+    console.error('Error evaluating English level:', error);
+    throw error;
+  }
 }; 
+

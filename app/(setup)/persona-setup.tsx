@@ -84,7 +84,7 @@ const PersonaSetup = () => {
         />
         <VirtualTeacherSelection
           onSelectTeacher={(teacher: Teacher) => {
-            setUserData({ teacher: teacher });
+            setUserData({ virtualTeacherId: teacher.id });
             console.log(getUserPersona());
             router.push("/(chat)");
           }}

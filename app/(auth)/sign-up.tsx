@@ -3,8 +3,9 @@ import { View, Text, TextInput, TouchableOpacity, Alert, ScrollView, Dimensions 
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { SignUpRequestModel } from '@/types'
 import { router } from 'expo-router'
-import { register } from '@/services/authServices'
+import { register, login } from '@/services/authServices'
 import { Ionicons } from '@expo/vector-icons'
+import useAuthStore from '@/store/AuthStore'
 
 // Get screen dimensions for responsive design
 const { width, height } = Dimensions.get('window')
@@ -15,7 +16,7 @@ export default function SignUp() {
     email: '',
     username: '',
     password: '',
-    fullName: ''
+    confirmPassword: ''
   })
 
   // Error state
@@ -23,11 +24,15 @@ export default function SignUp() {
     email: '',
     username: '',
     password: '',
-    fullName: ''
+    confirmPassword: ''
   })
+
+  // Get authenticate function from auth store
+  const { authenticate } = useAuthStore()
 
   // Password visibility state
   const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
   // Validation function
   const validateForm = () => {
@@ -36,7 +41,7 @@ export default function SignUp() {
       email: '',
       username: '',
       password: '',
-      fullName: ''
+      confirmPassword: ''
     }
 
     // Email validation
@@ -66,9 +71,12 @@ export default function SignUp() {
       isValid = false
     }
 
-    // Full name validation
-    if (!formData.fullName) {
-      newErrors.fullName = 'Full name is required'
+    // Confirm password validation
+    if (!formData.confirmPassword) {
+      newErrors.confirmPassword = 'Please confirm your password'
+      isValid = false
+    } else if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match'
       isValid = false
     }
 
@@ -84,21 +92,46 @@ export default function SignUp() {
         username: formData.username,
         email: formData.email,
         password: formData.password,
-        fullname: formData.fullName
       }
       try {
         const response = await register(signUpModel);
         if (response?.statusCode === 200) {
-          Alert.alert('Success', 'Sign up successful')
-          router.replace('/(auth)/sign-in')
+          // After successful registration, attempt to login
+          try {
+            const loginResponse = await login({
+              username: formData.username,
+              password: formData.password
+            });
+            
+            if (loginResponse?.statusCode === 200 && loginResponse?.data) {
+              // Login successful, you now have the token in loginResponse.data
+              console.log('Login successful, token received');
+              
+              // Save token to storage using authenticate
+              await authenticate(loginResponse.data);
+              
+              Alert.alert('Success', 'Sign up and login successful');
+              
+              // Navigate to home instead of sign-in since we're already logged in
+              router.replace('/');
+            } else {
+              console.log('Auto-login failed after registration');
+              Alert.alert('Note', 'Sign up successful, but auto-login failed. Please login manually.');
+              router.replace('/(auth)/sign-in');
+            }
+          } catch (loginError) {
+            console.error('Auto-login error:', loginError);
+            Alert.alert('Success', 'Sign up successful, please login manually');
+            router.replace('/(auth)/sign-in');
+          }
         }
       }
       catch (error) {
-        Alert.alert('Error', 'Sign up failed')
+        Alert.alert('Error', 'Sign up failed');
       }
-      console.log('Form is valid', signUpModel)
+      console.log('Form is valid', signUpModel);
     } else {
-      Alert.alert('Error', 'Please fill in the form correctly')
+      Alert.alert('Error', 'Please fill in the form correctly');
     }
   }
 
@@ -202,22 +235,33 @@ export default function SignUp() {
 
             <View className="space-y-2 mt-4">
               <Text className="text-base font-semibold text-gray-700 ml-1 font-JakartaSemiBold pb-1">
-                Full Name
+                Confirm Password
               </Text>
               <View className={`flex-row items-center bg-white border rounded-full px-3 
-                ${errors.fullName ? 'border-red-400' : 'border-gray-300'}`}>
-                <Ionicons name="person-circle-outline" size={20} color="#666" className="mr-2" />
+                ${errors.confirmPassword ? 'border-red-400' : 'border-gray-300'}`}>
+                <Ionicons name="lock-closed-outline" size={20} color="#666" className="mr-2" />
                 <TextInput
                   className="flex-1 py-3 text-base text-gray-700 font-Jakarta"
-                  placeholder="Enter your full name"
-                  value={formData.fullName}
-                  onChangeText={(text) => setFormData({ ...formData, fullName: text })}
+                  placeholder="Confirm your password"
+                  value={formData.confirmPassword}
+                  onChangeText={(text) => setFormData({ ...formData, confirmPassword: text })}
+                  secureTextEntry={!showConfirmPassword}
                   placeholderTextColor="#666"
                 />
+                <TouchableOpacity 
+                  onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                  className="p-2"
+                >
+                  <Ionicons 
+                    name={showConfirmPassword ? "eye-off-outline" : "eye-outline"} 
+                    size={20} 
+                    color="#666" 
+                  />
+                </TouchableOpacity>
               </View>
-              {errors.fullName ? (
+              {errors.confirmPassword ? (
                 <Text className="text-red-500 text-xs ml-1 font-JakartaMedium">
-                  {errors.fullName}
+                  {errors.confirmPassword}
                 </Text>
               ) : null}
             </View>

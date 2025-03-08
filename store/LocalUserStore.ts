@@ -17,7 +17,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
   age: '',
   level: '',
   fullname: '',
-  teacher: null,
+  virtualTeacherId: null,
   setUserData: (data: Partial<UserData>) => set((state) => ({
     ...state,
     ...data
@@ -32,7 +32,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
         age: state.age,
         level: state.level,
         fullname: state.fullname,
-        teacher: state.teacher
+        virtualTeacherId: state.virtualTeacherId
       };
       await AsyncStorage.setItem('localUserData', JSON.stringify(userData));
     } catch (error) {
@@ -61,7 +61,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
       level: state.level,
       hobbies: state.hobbies,
       goals: state.goals,
-      teacher: state.teacher
+      virtualTeacherId: state.virtualTeacherId
     });
   },
   
@@ -73,7 +73,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
       isMale: state.isMale,
       age: state.age,
       fullName: state.fullname,
-      virtualTeacherId: state.teacher?.id || null
+      virtualTeacherId: state.virtualTeacherId || null
     };
   }
 }))

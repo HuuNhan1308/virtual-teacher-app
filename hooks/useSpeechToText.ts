@@ -7,9 +7,14 @@ import { transcribeAudio as transcribeAudioService } from '@/services/chatServic
 export default function useSpeechToText() {
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
   const [isRecording, setIsRecording] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   async function startRecording() {
     try {
+      if (isProcessing || isRecording) {
+        return;
+      }
+
       await Audio.requestPermissionsAsync();
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
@@ -23,6 +28,8 @@ export default function useSpeechToText() {
       setIsRecording(true);
     } catch (error) {
       console.error('Failed to start recording:', error);
+      setIsRecording(false);
+      setRecording(null);
     }
   }
 
@@ -34,6 +41,7 @@ export default function useSpeechToText() {
     let audioUri: string | null = null;
 
     try {
+      setIsProcessing(true);
       await recording.stopAndUnloadAsync();
       setIsRecording(false);
       
@@ -53,6 +61,7 @@ export default function useSpeechToText() {
       return null;
     } finally {
       setRecording(null);
+      setIsProcessing(false);
       // Clean up the audio file
       if (audioUri) {
         try {
@@ -66,6 +75,7 @@ export default function useSpeechToText() {
 
   return {
     isRecording,
+    isProcessing,
     startRecording,
     stopRecording,
   };

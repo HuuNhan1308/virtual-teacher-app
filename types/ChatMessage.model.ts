@@ -17,3 +17,8 @@ export type OpenAIResponse = {
   progress: number;
   translation: string;
 };
+
+export interface EvaluationMessage {
+  isUser: boolean;
+  text: string;
+}
