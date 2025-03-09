@@ -1,24 +1,21 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Audio } from 'expo-av';
+import * as FileSystem from 'expo-file-system';
 import useAPIKeyStore from '@/store/APIKeyStore';
+import { transcribeAudio as transcribeAudioService } from '@/services/chatServices';
 
 export default function useSpeechToText() {
-  const [isRecording, setIsRecording] = useState(false);
   const [recording, setRecording] = useState<Audio.Recording | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
   async function startRecording() {
     try {
-      // Đặt trạng thái ghi âm trước khi bắt đầu ghi âm thực sự
-      setIsRecording(true);
-      
-      // Xin quyền sử dụng microphone
-      const permission = await Audio.requestPermissionsAsync();
-      if (permission.status !== 'granted') {
-        setIsRecording(false); // Reset trạng thái nếu không được cấp quyền
-        throw new Error('Microphone permission not granted');
+      if (isProcessing || isRecording) {
+        return;
       }
 
+      await Audio.requestPermissionsAsync();
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
@@ -27,93 +24,52 @@ export default function useSpeechToText() {
       const { recording } = await Audio.Recording.createAsync(
         Audio.RecordingOptionsPresets.HIGH_QUALITY
       );
-      
       setRecording(recording);
-    } catch (err) {
-      console.error('Failed to start recording', err);
-      setIsRecording(false); // Reset trạng thái nếu có lỗi
-      throw err;
+      setIsRecording(true);
+    } catch (error) {
+      console.error('Failed to start recording:', error);
+      setIsRecording(false);
+      setRecording(null);
     }
   }
 
   async function stopRecording(): Promise<string | null> {
     if (!recording) {
-      setIsRecording(false);
       return null;
     }
 
+    let audioUri: string | null = null;
+
     try {
-      setIsRecording(false);
       setIsProcessing(true);
-      
       await recording.stopAndUnloadAsync();
-      const uri = recording.getURI();
-      setRecording(null);
-
-      if (uri) {
-        const text = await transcribeAudio(uri);
-        return text;
+      setIsRecording(false);
+      
+      audioUri = recording.getURI();
+      if (!audioUri) {
+        throw new Error('No recording URI available');
       }
-      return null;
+
+      // Get API key
+      const apiKey = useAPIKeyStore.getState().apiKey;
+
+      // Transcribe audio
+      const result = await transcribeAudioService(audioUri, apiKey);
+      return result.text || null;
     } catch (error) {
-      console.error('Error processing audio:', error);
-      throw error;
+      console.error('Failed to stop recording or transcribe:', error);
+      return null;
     } finally {
+      setRecording(null);
       setIsProcessing(false);
-    }
-  }
-
-  async function transcribeAudio(uri: string): Promise<string | null> {
-    try {
-      const formData = new FormData();
-      formData.append('file', {
-        uri,
-        name: 'audio.m4a',
-        type: 'audio/m4a',
-      } as any);
-      formData.append('apiKey', useAPIKeyStore.getState().apiKey);
-
-      console.log("Start transcribing audio...");
-      
-      let attempts = 3;
-      let lastError;
-      
-      while (attempts > 0) {
+      // Clean up the audio file
+      if (audioUri) {
         try {
-          console.log(`Attempt ${4-attempts}: Sending transcription request...`);
-          
-          const response = await fetch(`/api/chat/transcribe`, {
-            method: 'POST',
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'multipart/form-data',
-            },
-            body: formData,
-          });
-          
-          if (!response.ok) {
-            throw new Error(`Server responded with ${response.status}: ${await response.text()}`);
-          }
-          
-          const result = await response.json();
-          console.log("Transcription successful:", result);
-          return result.text || null;
+          await FileSystem.deleteAsync(audioUri, { idempotent: true });
         } catch (error) {
-          lastError = error;
-          attempts--;
-          
-          if (attempts > 0) {
-            const delay = (4 - attempts) * 1000;
-            console.log(`Retrying in ${delay/1000} seconds...`);
-            await new Promise(resolve => setTimeout(resolve, delay));
-          }
+          console.error('Failed to clean up audio file:', error);
         }
       }
-      
-      throw lastError;
-    } catch (error) {
-      console.error('All transcription attempts failed:', error);
-      return null;
     }
   }
 
@@ -121,6 +77,6 @@ export default function useSpeechToText() {
     isRecording,
     isProcessing,
     startRecording,
-    stopRecording
+    stopRecording,
   };
 } 

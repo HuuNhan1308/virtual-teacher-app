@@ -2,7 +2,7 @@ import { View, Text, FlatList, TouchableOpacity, ScrollView, Animated, SafeAreaV
 import React, { useEffect, useState, useRef } from "react";
 import { Audio } from 'expo-av';
 import { Teacher } from "@/types";
-
+import { getAllTeachers } from "@/services/teacherServices";
 // Define a Teacher type for better type safety
 
 // Define gender-based color schemes
@@ -156,14 +156,8 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
     const fetchTeachers = async () => {
       setLoading(true);
       try {
-        const response = await fetch("/api/virtual-teacher/teacher", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-        });
-        const data = await response.json();
-        const teachersData = data?.results || [];
+        const response = await getAllTeachers();
+        const teachersData = response?.results || [];
         setTeachers(teachersData);
         
         // Set the first teacher as selected by default

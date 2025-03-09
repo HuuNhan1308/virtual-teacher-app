@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react';
 import useAuthStore from '@/store/AuthStore';
 import useAPIKeyStore from '@/store/APIKeyStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getOpenAiKey } from '@/services/staticServices';
+import { getAISettings } from '@/services/settingServices';
 
 export default function Index() {
   const { authenticate, isAuthenticated } = useAuthStore();
@@ -22,8 +22,8 @@ export default function Index() {
         }
 
         // Get OpenAI key
-        const response = await fetch('/api/setting/openai-key');
-        const { key } = await response.json();
+        const response = await getAISettings();
+        const { key } = response;
 
         if (key) {
           setAPIKey(key);

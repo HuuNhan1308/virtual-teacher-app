@@ -7,8 +7,15 @@ import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
+import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
+import useLocalUserStore from "@/store/LocalUserStore";
+import Message from "@/components/Message";
+import { useRouter } from 'expo-router';
+import { EvaluationMessage } from '@/types';
 
 export default function Chat() {
+  const router = useRouter();
+  
   // Sử dụng các custom hooks
   const { 
     messages, 
@@ -18,8 +25,15 @@ export default function Chat() {
     showTextInput, 
     setShowTextInput,
     scrollViewRef,
-    sendMessage 
+    sendMessage,
+    isLessonCompleted
   } = useChat();
+
+  const {
+    englishLevel,
+    isEvaluating,
+    evaluateEnglishProficiency
+  } = useEnglishEvaluation();
   
   const {
     isRecording,
@@ -36,7 +50,7 @@ export default function Chat() {
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
-    if (!inputMessage.trim()) return;
+    if (!inputMessage.trim() || isLessonCompleted) return;
     
     const text = inputMessage;
     setInputMessage("");
@@ -46,6 +60,8 @@ export default function Chat() {
   // Xử lý khi người dùng dừng ghi âm
   const handleStopRecording = async () => {
     try {
+      if (!isRecording || isLessonCompleted) return;
+      
       const text = await stopRecording();
       
       if (text) {
@@ -53,6 +69,33 @@ export default function Chat() {
       }
     } catch (error) {
       console.error('Error processing voice:', error);
+    }
+  };
+
+  // Xử lý navigate đến màn hình đăng ký
+  const handleNavigateToRegister = () => {
+    router.push('/(auth)/sign-up');
+  };
+
+  // Thêm handler cho đánh giá
+  const handleEvaluate = async () => {
+    // Format messages trước khi gửi đi đánh giá
+    const formattedMessages: EvaluationMessage[] = messages.map(msg => ({
+      isUser: msg.isUser,
+      text: msg.text
+    }));
+    
+    const result = await evaluateEnglishProficiency(formattedMessages);
+    console.log(result);
+    
+    // Lưu trình độ tiếng Anh vào local storage nếu đánh giá thành công
+    if (result) {
+      const localUserStore = useLocalUserStore.getState();
+      localUserStore.setUserData({ level: result.level });
+      await localUserStore.saveToStorage();
+      console.log('Đã lưu trình độ tiếng Anh:', result.level);
+
+      console.log(localUserStore.getUserData());
     }
   };
 
@@ -106,127 +149,122 @@ export default function Chat() {
           }}
         >
           {messages.map((message) => (
-            <View 
-              key={message.id} 
-              className={`mb-4 flex-row ${message.isUser ? 'justify-end' : 'justify-start'}`}
-            >
-              <View 
-                className={`p-3 rounded-2xl max-w-[80%] ${
-                  message.isUser 
-                    ? 'bg-blue-500 rounded-tr-none' 
-                    : 'bg-gray-200 rounded-tl-none'
-                }`}
-              >
-                <Text 
-                  className={`${
-                    message.isUser ? 'text-white' : 'text-gray-800'
-                  }`}
-                >
-                  {message.text}
-                </Text>
-                
-                {/* Hiển thị nút play/stop và trạng thái phát cho tin nhắn của assistant */}
-                {!message.isUser && (
-                  <View className="mt-2 flex-row items-center">
-                    <TouchableOpacity 
-                      onPress={() => 
-                        currentPlayingId === message.id 
-                          ? stopPlayback() 
-                          : playMessageAudio(message)
-                      }
-                    >
-                      <View className={`flex-row items-center px-2 py-1 rounded-full ${
-                        currentPlayingId === message.id ? 'bg-blue-100' : 'bg-gray-100'
-                      }`}>
-                        <Ionicons 
-                          name={currentPlayingId === message.id ? "stop-circle" : "volume-medium"} 
-                          size={16} 
-                          color={currentPlayingId === message.id ? "#f43f5e" : "#555"} 
-                        />
-                        <Text className={`text-xs ml-1 ${
-                          currentPlayingId === message.id ? 'text-red-500' : 'text-gray-500'
-                        }`}>
-                          {currentPlayingId === message.id ? "Dừng" : "Nghe"}
-                        </Text>
-                      </View>
-                    </TouchableOpacity>
-                  </View>
-                )}
-              </View>
-            </View>
+            <Message
+              key={message.id}
+              message={message}
+              onPlay={!message.isUser ? playMessageAudio : undefined}
+              onStop={!message.isUser ? stopPlayback : undefined}
+              isPlaying={currentPlayingId === message.id}
+            />
           ))}
           
           <View style={{ height: isRecording ? 40 : 20 }} />
         </ScrollView>
 
-        {/* Input Area */}
-        <View className="flex-row items-center p-4 border-t border-gray-200">
-          <TouchableOpacity 
-            onPress={() => setShowTextInput(true)}
-            className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
-          >
-            <Ionicons name="keypad-outline" size={20} color="white" />
-          </TouchableOpacity>
-
-          {showTextInput ? (
-            <View className="flex-1 flex-row items-center mx-2">
-              <TextInput
-                className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
-                placeholder="Nhập tin nhắn..."
-                value={inputMessage}
-                onChangeText={setInputMessage}
-                multiline
-                editable={!isLoading}
-              />
+        {/* Lesson Completed UI */}
+        {isLessonCompleted ? (
+          <View className="p-4 border-t border-gray-200 bg-blue-50">
+            <Text className="text-center font-medium text-lg mb-3 text-blue-800">
+              Chúc mừng! Bạn đã hoàn thành bài học.
+            </Text>
+            
+            {!englishLevel ? (
               <TouchableOpacity 
-                onPress={() => setShowTextInput(false)}
-                className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+                onPress={handleEvaluate}
+                className="bg-blue-500 rounded-full py-3 px-6 mb-3"
+                disabled={isEvaluating}
               >
-                <Ionicons name="mic-outline" size={20} color="white" />
-              </TouchableOpacity>
-            </View>
-          ) : (
-            <View className="flex-1 items-center">
-              <TouchableOpacity 
-                onPressIn={startRecording}
-                onPressOut={handleStopRecording}
-                className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
-                disabled={isLoading || isProcessing}
-                activeOpacity={0.7}
-              >
-                <Ionicons 
-                  name={isRecording ? "mic" : "mic-outline"} 
-                  size={24} 
-                  color="white" 
-                />
-              </TouchableOpacity>
-              {isRecording && (
-                <Text className="text-xs text-gray-500 mt-1">
-                  Đang ghi âm...
+                <Text className="text-white text-center font-medium">
+                  {isEvaluating ? "Đang đánh giá..." : "Đánh giá trình độ tiếng Anh"}
                 </Text>
-              )}
-              {isProcessing && (
-                <Text className="text-xs text-gray-500 mt-1">
-                  Đang xử lý...
-                </Text>
-              )}
-            </View>
-          )}
-
-          <TouchableOpacity 
-            onPress={handleSend}
-            disabled={!inputMessage.trim() || isLoading}
-            className={`w-10 h-10 rounded-full items-center justify-center ${
-              !inputMessage.trim() || isLoading ? 'bg-gray-300' : 'bg-blue-500'
-            }`}
-          >
-            {isLoading ? (
-              <ActivityIndicator color="white" size="small" />
+              </TouchableOpacity>
             ) : (
-              <Ionicons name="send" size={20} color="white" />
+              <View className="bg-white rounded-lg p-4 mb-3">
+                <Text className="text-lg font-bold text-center mb-2 text-blue-800">
+                  Trình độ: {englishLevel.level}
+                </Text>
+                <Text className="text-gray-700 text-center">
+                  {englishLevel.rationale}
+                </Text>
+              </View>
             )}
-          </TouchableOpacity>
-        </View>
+
+            <TouchableOpacity 
+              onPress={handleNavigateToRegister}
+              className="bg-green-500 rounded-full py-3 px-6"
+            >
+              <Text className="text-white text-center font-medium">
+                Đăng ký ngay để cải thiện trình độ
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ) : (
+          /* Input Area */
+          <View className="flex-row items-center p-4 border-t border-gray-200">
+            <TouchableOpacity 
+              onPress={() => setShowTextInput(true)}
+              className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+              disabled={isLessonCompleted}
+            >
+              <Ionicons name="keypad-outline" size={20} color="white" />
+            </TouchableOpacity>
+
+            {showTextInput ? (
+              <View className="flex-1 flex-row items-center mx-2">
+                <TextInput
+                  className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
+                  placeholder="Nhập tin nhắn..."
+                  value={inputMessage}
+                  onChangeText={setInputMessage}
+                  multiline
+                  editable={!isLoading && !isLessonCompleted}
+                />
+                <TouchableOpacity 
+                  onPress={() => setShowTextInput(false)}
+                  className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+                  disabled={isLessonCompleted}
+                >
+                  <Ionicons name="mic-outline" size={20} color="white" />
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View className="flex-1 items-center">
+                <TouchableOpacity 
+                  onPressIn={startRecording}
+                  onPressOut={handleStopRecording}
+                  className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
+                  disabled={isLoading || isProcessing || isLessonCompleted}
+                  activeOpacity={0.7}
+                >
+                  <Ionicons 
+                    name={isRecording ? "mic" : "mic-outline"}
+                    size={24} 
+                    color="white" 
+                  />
+                </TouchableOpacity>
+                {isRecording && (
+                  <Text className="text-xs text-gray-500 mt-1">
+                    Đang ghi âm...
+                  </Text>
+                )}
+              </View>
+            )}
+
+            <TouchableOpacity 
+              onPress={handleSend}
+              disabled={!inputMessage.trim() || isLoading || isLessonCompleted}
+              className={`w-10 h-10 rounded-full items-center justify-center ${
+                !inputMessage.trim() || isLoading || isLessonCompleted ? 'bg-gray-300' : 'bg-blue-500'
+              }`}
+            >
+              {isLoading ? (
+                <ActivityIndicator color="white" size="small" />
+              ) : (
+                <Ionicons name="send" size={20} color="white" />
+              )}
+            </TouchableOpacity>
+          </View>
+        )}
       </View>
     </SafeAreaView>
   );

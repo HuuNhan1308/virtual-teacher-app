@@ -56,17 +56,10 @@ export default function SignIn() {
           username: formData.username,
           password: formData.password
         }
-        const response = await fetch('/api/auth/login', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(loginModel),
-        });
-        const data = await response.json();
-        if (data?.statusCode === 200) {
+        const response = await login(loginModel);
+        if (response?.statusCode === 200) {
           Alert.alert('Success', 'Login successful')
-          await authenticate(data?.data)
+          await authenticate(response?.data)
           router.replace('/')
         }
       } catch (error) {
