@@ -1,9 +1,8 @@
 import { View, Text, FlatList, TouchableOpacity, ScrollView, Animated, SafeAreaView, StyleSheet } from "react-native";
 import React, { useEffect, useState, useRef } from "react";
 import { Audio } from 'expo-av';
-import { Teacher } from "@/types";
+import { VirtualTeacher } from "@/types";
 import { getAllTeachers } from "@/services/teacherServices";
-// Define a Teacher type for better type safety
 
 // Define gender-based color schemes
 const colorSchemes = {
@@ -113,9 +112,9 @@ const styles = StyleSheet.create({
   }
 });
 
-const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teacher: Teacher) => void }) => {
-  const [teachers, setTeachers] = useState<Teacher[]>([]);
-  const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
+const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teacher: VirtualTeacher) => void }) => {
+  const [teachers, setTeachers] = useState<VirtualTeacher[]>([]);
+  const [selectedTeacher, setSelectedTeacher] = useState<VirtualTeacher | null>(null);
   const [sound, setSound] = useState<Audio.Sound | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -180,7 +179,7 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
     };
   }, []);
 
-  const handleSelectTeacher = (teacher: Teacher) => {
+  const handleSelectTeacher = (teacher: VirtualTeacher) => {
     setSelectedTeacher(teacher);
     // Stop any playing audio when selecting a new teacher
     if (sound && isPlaying) {
@@ -242,7 +241,7 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
     return isMale ? colorSchemes.male : colorSchemes.female;
   };
 
-  const renderTeacherItem = ({ item }: { item: Teacher }) => {
+  const renderTeacherItem = ({ item }: { item: VirtualTeacher }) => {
     const isSelected = selectedTeacher?.id === item.id;
     const colorScheme = getColorScheme(item.isMale);
     

@@ -18,7 +18,8 @@ import useLocalUserStore from "@/store/LocalUserStore";
 const BasicSetup = () => {
   const swiperRef = useRef<Swiper>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const { setUserData } = useLocalUserStore();
+  const { setProfileData } = useLocalUserStore();
+
 
   useFocusEffect(
     useCallback(() => {
@@ -71,19 +72,19 @@ const BasicSetup = () => {
       >
         <GenderSelection
           onSelectGender={(isMale: boolean) => {
-            setUserData({ isMale: isMale });
+            setProfileData({ isMale: isMale });
             swiperRef.current?.scrollBy(1);
           }}
         />
         <AgeGroupSelection
           onSelectAgeGroup={(ageGroup: string) => {
-            setUserData({ age: ageGroup });
+            setProfileData({ age: ageGroup });
             swiperRef.current?.scrollBy(1);
           }}
         />
         <NameInput
           onNameSubmit={(fullname: string) => {
-            setUserData({ fullname: fullname });
+            setProfileData({ fullName: fullname });
             router.push("/(setup)/persona-setup");
           }}
         />

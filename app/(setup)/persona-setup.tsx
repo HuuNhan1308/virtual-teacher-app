@@ -1,7 +1,5 @@
 import {
   SafeAreaView,
-  StyleSheet,
-  Text,
   TouchableOpacity,
   View,
   Image,
@@ -14,15 +12,16 @@ import InterestSelection from "@/components/InterestSelection";
 import GoalSelection from "@/components/GoalSelection";
 import useLocalUserStore from "@/store/LocalUserStore";
 import VirtualTeacherSelection from "@/components/VirtualTeacherSelection";
-import { Teacher } from "@/types";
+import { VirtualTeacher } from '@/types/DB/VirtualTeacher.model';
 
 const PersonaSetup = () => {
   const swiperRef = useRef<Swiper>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const { setUserData, getUserPersona, setTeacher } = useLocalUserStore();
+  const { setProfileData, setVirtualTeacher, logAccountData } = useLocalUserStore();
 
   useFocusEffect(
     useCallback(() => {
+      // Handle system back button
       const onBackPress = () => {
         if (activeIndex > 0) {
           swiperRef.current?.scrollBy(-1);
@@ -72,20 +71,20 @@ const PersonaSetup = () => {
       >
         <InterestSelection
           onComplete={(hobbies: string) => {
-            setUserData({ hobbies: hobbies });
+            setProfileData({ hobbies: hobbies });
             swiperRef.current?.scrollBy(1);
           }}
         />
         <GoalSelection
           onComplete={(goals: string) => {
-            setUserData({ goals: goals });
+            setProfileData({ goals: goals });
             swiperRef.current?.scrollBy(1);
           }}
         />
         <VirtualTeacherSelection
-          onSelectTeacher={(teacher: Teacher) => {
-            setTeacher(teacher);
-            console.log(getUserPersona());
+          onSelectTeacher={(teacher: VirtualTeacher) => {
+            setVirtualTeacher(teacher);
+            logAccountData(); // Log account data after setting teacher
             router.push("/(chat)");
           }}
         />
@@ -95,5 +94,3 @@ const PersonaSetup = () => {
 };
 
 export default PersonaSetup;
-
-const styles = StyleSheet.create({});

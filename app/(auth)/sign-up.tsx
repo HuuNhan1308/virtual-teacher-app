@@ -101,6 +101,11 @@ export default function SignUp() {
             if (loginResponse?.statusCode === 200 && loginResponse?.data) {
               // Login successful, you now have the token in loginResponse.data
               console.log('Login successful, token received');
+              // Save user data to LocalUserStore
+              useLocalUserStore.getState().setAccountData({
+                username: formData.username,
+                email: formData.email
+              });
               
               // Save token to storage using authenticate
               await authenticate(loginResponse.data);
@@ -108,10 +113,10 @@ export default function SignUp() {
               // Cập nhật thông tin người dùng từ LocalUserStore lên server
               try {
                 // Lấy userData từ LocalUserStore
-                const userData = useLocalUserStore.getState().getUserData();
+                const account = useLocalUserStore.getState().getAccount();
                 
                 // Gọi API cập nhật thông tin người dùng
-                const profileResponse = await updateProfile(userData);
+                const profileResponse = await updateProfile(account);
                 
                 // Kiểm tra kết quả từ API
                 if (profileResponse.statusCode === 200) {
@@ -119,6 +124,7 @@ export default function SignUp() {
                 } else {
                   console.warn('Profile update API returned non-200 status:', profileResponse);
                 }
+
               } catch (profileError) {
                 console.error('Error updating profile after signup:', profileError);
                 // Không hiển thị lỗi cho người dùng vì đăng ký và đăng nhập đã thành công

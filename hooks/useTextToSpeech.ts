@@ -23,8 +23,8 @@ export default function useTextToSpeech() {
   }, [sound, currentAudioFile]);
   
   async function generateAndSaveAudio(text: string): Promise<string> {
-    const { teacher } = useLocalUserStore.getState();
-    const voice = teacher?.code || 'alloy';
+    const { account } = useLocalUserStore.getState();
+    const voice = account.profile?.virtualTeacher?.code || 'alloy';
     const apiKey = useAPIKeyStore.getState().apiKey;
     
     // Get ArrayBuffer from service

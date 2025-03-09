@@ -1,5 +1,5 @@
 import httpRequest from "@/lib/httpRequest";
-import { Account, UserData } from "@/types";
+import { Account } from "@/types";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
 
@@ -13,10 +13,7 @@ interface ProfileApiRequest {
   virtualTeacherId: string | null;
 }
 
-/**
- * Cập nhật thông tin người dùng, tự động lấy token từ AuthStore
- */
-export const updateProfile = async (profileData: UserData): Promise<ApiResponse> => {
+export const updateProfile = async (account: Account): Promise<ApiResponse> => {
   try {
     // Lấy token từ AuthStore
     const token = useAuthStore.getState().token;
@@ -25,17 +22,17 @@ export const updateProfile = async (profileData: UserData): Promise<ApiResponse>
       throw new Error("Not authenticated. Please login first.");
     }
     
-    // Chuyển đổi từ UserData (có teacher) sang định dạng API (có virtualTeacherId)
+    // Chuyển đổi từ Account (có profile) sang định dạng API request
     const apiRequest: ProfileApiRequest = {
-      hobbies: profileData.hobbies,
-      goals: profileData.goals,
-      isMale: profileData.isMale,
-      age: profileData.age,
-      level: profileData.level,
-      fullName: profileData.fullname, // Chuyển từ fullname -> fullName
-      virtualTeacherId: profileData.teacher?.id || null, // Lấy ID từ teacher hoặc null
+      hobbies: account.profile?.hobbies || '',
+      goals: account.profile?.goals || '',
+      isMale: account.profile?.isMale || false,
+      age: account.profile?.age || '',
+      level: account.profile?.level || '',
+      fullName: account.profile?.fullName || '',
+      virtualTeacherId: account.profile?.virtualTeacherId || null,
     };
-    
+
     const response = await httpRequest.put<ApiResponse>(
       "/account/updateProfile", 
       apiRequest,
@@ -70,7 +67,7 @@ export const getMyAccount = async (): Promise<ApiResponse<Account>> => {
       throw new Error("Not authenticated. Please login first.");
     }
     
-    const response = await httpRequest.get<ApiResponse<Account> >(
+    const response = await httpRequest.get<ApiResponse<Account>>(
       "/account/getMyAccount", 
       {
         headers: {

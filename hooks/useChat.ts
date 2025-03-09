@@ -160,8 +160,8 @@ export default function useChat() {
   useEffect(() => {
     const fetchEntrancePrompt = async () => {
       try {
-        const userPersona = useLocalUserStore.getState().getUserPersona();
-        const data = await getEntranceConversationPrompt(userPersona);
+        const account = useLocalUserStore.getState().getAccount();
+        const data = await getEntranceConversationPrompt(account);
         setSystemPrompt(data);
       } catch (error) {
         console.error("Error fetching entrance prompt:", error);

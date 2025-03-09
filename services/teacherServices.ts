@@ -1,10 +1,20 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
-import { UserDataPersona } from "@/types/User.model";
+import { Account, PagedData, VirtualTeacher } from "@/types";
+
+// Interface for simplifying API request
+interface ConversationRequestData {
+  hobbies: string;
+  goals: string;
+  isMale: boolean;
+  age: string;
+  fullName: string;
+  virtualTeacherId: string | undefined;
+}
 
 export const getAllTeachers = async () => {
   try {
-    const response = await httpRequest.post("/teacher/getAllTeachers", {}) as ApiResponse<any>;
+    const response = await httpRequest.post("/teacher/getAllTeachers", {}) as ApiResponse<PagedData<VirtualTeacher>>;
     return response.data;
   } catch (error) {
     console.error("Error getting teachers:", error);
@@ -12,9 +22,22 @@ export const getAllTeachers = async () => {
   }
 };
 
-export const getEntranceConversationPrompt = async (userData: UserDataPersona) => {
+export const getEntranceConversationPrompt = async (account: Account) => {
   try {
-    const response = await httpRequest.post("/conversation/getEntranceConversationPrompt", userData) as ApiResponse<any>;
+    // Extract profile data or use defaults
+    const profile = account.profile || {};
+    
+    // Prepare data for conversation API
+    const conversationData: ConversationRequestData = {
+      hobbies: profile.hobbies || '',
+      goals: profile.goals || '',
+      isMale: profile.isMale || false,
+      age: profile.age || '',
+      fullName: profile.fullName || '',
+      virtualTeacherId: profile.virtualTeacherId
+    };
+    
+    const response = await httpRequest.post("/conversation/getEntranceConversationPrompt", conversationData) as ApiResponse<any>;
     return response.data;
   } catch (error) {
     console.error("Error getting entrance conversation prompt:", error);

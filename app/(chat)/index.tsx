@@ -91,11 +91,11 @@ export default function Chat() {
     // Lưu trình độ tiếng Anh vào local storage nếu đánh giá thành công
     if (result) {
       const localUserStore = useLocalUserStore.getState();
-      localUserStore.setUserData({ level: result.level });
-      await localUserStore.saveToStorage();
+      localUserStore.setProfileData({ level: result.level });
+      localUserStore.logAccountData();
       console.log('Đã lưu trình độ tiếng Anh:', result.level);
 
-      console.log(localUserStore.getUserData());
+      console.log(localUserStore.getAccount());
     }
   };
 
