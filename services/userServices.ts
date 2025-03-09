@@ -1,5 +1,5 @@
 import httpRequest from "@/lib/httpRequest";
-import { UserData } from "@/types";
+import { Account, UserData } from "@/types";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
 
@@ -54,6 +54,39 @@ export const updateProfile = async (profileData: UserData): Promise<ApiResponse>
     return response.data;
   } catch (error) {
     console.error("Error updating profile:", error);
+    throw error; // Ném lại lỗi để xử lý ở nơi gọi hàm
+  }
+};
+
+/**
+ * Lấy thông tin tài khoản người dùng hiện tại, tự động lấy token từ AuthStore
+ */
+export const getMyAccount = async (): Promise<ApiResponse<Account>> => {
+  try {
+    // Lấy token từ AuthStore
+    const token = useAuthStore.getState().token;
+    
+    if (!token) {
+      throw new Error("Not authenticated. Please login first.");
+    }
+    
+    const response = await httpRequest.get<ApiResponse<Account> >(
+      "/account/getMyAccount", 
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+    
+    // Kiểm tra response từ API
+    if (response.data.statusCode !== 200) {
+      throw new Error(response.data.message || "Failed to fetch account information");
+    }
+    
+    return response.data;
+  } catch (error) {
+    console.error("Error fetching account:", error);
     throw error; // Ném lại lỗi để xử lý ở nơi gọi hàm
   }
 };
