@@ -19,7 +19,7 @@ import { Teacher } from "@/types";
 const PersonaSetup = () => {
   const swiperRef = useRef<Swiper>(null);
   const [activeIndex, setActiveIndex] = useState(0);
-  const { setUserData, getUserPersona } = useLocalUserStore();
+  const { setUserData, getUserPersona, setTeacher } = useLocalUserStore();
 
   useFocusEffect(
     useCallback(() => {
@@ -84,7 +84,7 @@ const PersonaSetup = () => {
         />
         <VirtualTeacherSelection
           onSelectTeacher={(teacher: Teacher) => {
-            setUserData({ virtualTeacherId: teacher.id });
+            setTeacher(teacher);
             console.log(getUserPersona());
             router.push("/(chat)");
           }}

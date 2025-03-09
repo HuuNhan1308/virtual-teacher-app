@@ -86,6 +86,7 @@ export default function Chat() {
     }));
     
     const result = await evaluateEnglishProficiency(formattedMessages);
+    console.log(result);
     
     // Lưu trình độ tiếng Anh vào local storage nếu đánh giá thành công
     if (result) {
@@ -93,6 +94,8 @@ export default function Chat() {
       localUserStore.setUserData({ level: result.level });
       await localUserStore.saveToStorage();
       console.log('Đã lưu trình độ tiếng Anh:', result.level);
+
+      console.log(localUserStore.getUserData());
     }
   };
 

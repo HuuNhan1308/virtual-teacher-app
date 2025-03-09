@@ -15,7 +15,7 @@ export interface UserData {
     age: string;
     level: string;
     fullname: string;
-    virtualTeacherId: string | null;
+    teacher: Teacher | null;
 }
 
 export interface UserDataPersona {

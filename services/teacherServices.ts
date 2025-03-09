@@ -18,6 +18,6 @@ export const getEntranceConversationPrompt = async (userData: UserDataPersona) =
     return response.data;
   } catch (error) {
     console.error("Error getting entrance conversation prompt:", error);
-    throw new Error("Failed to get entrance conversation prompt");``
+    throw new Error("Failed to get entrance conversation prompt");
   }
 }; 

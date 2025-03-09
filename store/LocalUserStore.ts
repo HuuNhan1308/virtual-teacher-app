@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { UserData, UserDataPersona } from '@/types/User.model';
+import { Teacher } from '@/types/Teacher.model';
 
 interface LocalUserState extends UserData {
   setUserData: (data: Partial<UserData>) => void;
@@ -8,6 +9,8 @@ interface LocalUserState extends UserData {
   loadFromStorage: () => Promise<void>;
   logUserData: () => void;
   getUserPersona: () => UserDataPersona;
+  getUserData: () => UserData;
+  setTeacher: (teacher: Teacher | null) => void;
 }
 
 const useLocalUserStore = create<LocalUserState>((set, get) => ({
@@ -17,11 +20,12 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
   age: '',
   level: '',
   fullname: '',
-  virtualTeacherId: null,
+  teacher: null,
   setUserData: (data: Partial<UserData>) => set((state) => ({
     ...state,
     ...data
   })),
+  setTeacher: (teacher: Teacher | null) => set({ teacher }),
   saveToStorage: async () => {
     try {
       const state = useLocalUserStore.getState();
@@ -32,7 +36,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
         age: state.age,
         level: state.level,
         fullname: state.fullname,
-        virtualTeacherId: state.virtualTeacherId
+        teacher: state.teacher
       };
       await AsyncStorage.setItem('localUserData', JSON.stringify(userData));
     } catch (error) {
@@ -61,7 +65,7 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
       level: state.level,
       hobbies: state.hobbies,
       goals: state.goals,
-      virtualTeacherId: state.virtualTeacherId
+      teacher: state.teacher
     });
   },
   
@@ -73,7 +77,20 @@ const useLocalUserStore = create<LocalUserState>((set, get) => ({
       isMale: state.isMale,
       age: state.age,
       fullName: state.fullname,
-      virtualTeacherId: state.virtualTeacherId || null
+      virtualTeacherId: state.teacher?.id || null
+    };
+  },
+
+  getUserData: () => {
+    const state = get();
+    return {
+      hobbies: state.hobbies,
+      goals: state.goals,
+      isMale: state.isMale,
+      age: state.age,
+      level: state.level,
+      fullname: state.fullname,
+      teacher: state.teacher
     };
   }
 }))

@@ -6,6 +6,8 @@ import { router } from 'expo-router'
 import { register, login } from '@/services/authServices'
 import { Ionicons } from '@expo/vector-icons'
 import useAuthStore from '@/store/AuthStore'
+import { updateProfile } from '@/services/userServices'
+import useLocalUserStore from '@/store/LocalUserStore'
 
 // Get screen dimensions for responsive design
 const { width, height } = Dimensions.get('window')
@@ -16,16 +18,17 @@ export default function SignUp() {
     email: '',
     username: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
   })
 
-  // Error state
-  const [errors, setErrors] = useState({
-    email: '',
-    username: '',
-    password: '',
-    confirmPassword: ''
-  })
+  // Form errors state
+  const [errors, setErrors] = useState<{
+    email?: string;
+    username?: string;
+    password?: string;
+    confirmPassword?: string;
+    fullname?: string;
+  }>({})
 
   // Get authenticate function from auth store
   const { authenticate } = useAuthStore()
@@ -36,52 +39,44 @@ export default function SignUp() {
 
   // Validation function
   const validateForm = () => {
-    let isValid = true
-    const newErrors = {
-      email: '',
-      username: '',
-      password: '',
-      confirmPassword: ''
-    }
-
-    // Email validation
+    let isValid = true;
+    const newErrors: typeof errors = {};
+    
+    // Validate email
     if (!formData.email) {
-      newErrors.email = 'Email is required'
-      isValid = false
+      newErrors.email = 'Email is required';
+      isValid = false;
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid'
-      isValid = false
+      newErrors.email = 'Email is invalid';
+      isValid = false;
     }
-
-    // Username validation
+    
+    // Validate username
     if (!formData.username) {
-      newErrors.username = 'Username is required'
-      isValid = false
-    } else if (formData.username.length < 3) {
-      newErrors.username = 'Username must be at least 3 characters'
-      isValid = false
+      newErrors.username = 'Username is required';
+      isValid = false;
+    } else if (formData.username.length < 4) {
+      newErrors.username = 'Username must be at least 4 characters';
+      isValid = false;
     }
-
-    // Password validation
+    
+    // Validate password
     if (!formData.password) {
-      newErrors.password = 'Password is required'
-      isValid = false
-    } else if (formData.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters'
-      isValid = false
+      newErrors.password = 'Password is required';
+      isValid = false;
+    } else if (formData.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+      isValid = false;
     }
-
-    // Confirm password validation
-    if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Please confirm your password'
-      isValid = false
-    } else if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match'
-      isValid = false
+    
+    // Validate password confirmation
+    if (formData.password !== formData.confirmPassword) {
+      newErrors.confirmPassword = 'Passwords do not match';
+      isValid = false;
     }
-
-    setErrors(newErrors)
-    return isValid
+    
+    setErrors(newErrors);
+    return isValid;
   }
 
   // Handle form submission
@@ -109,6 +104,25 @@ export default function SignUp() {
               
               // Save token to storage using authenticate
               await authenticate(loginResponse.data);
+              
+              // Cập nhật thông tin người dùng từ LocalUserStore lên server
+              try {
+                // Lấy userData từ LocalUserStore
+                const userData = useLocalUserStore.getState().getUserData();
+                
+                // Gọi API cập nhật thông tin người dùng
+                const profileResponse = await updateProfile(userData);
+                
+                // Kiểm tra kết quả từ API
+                if (profileResponse.statusCode === 200) {
+                  console.log('Profile updated successfully after signup:', profileResponse.message);
+                } else {
+                  console.warn('Profile update API returned non-200 status:', profileResponse);
+                }
+              } catch (profileError) {
+                console.error('Error updating profile after signup:', profileError);
+                // Không hiển thị lỗi cho người dùng vì đăng ký và đăng nhập đã thành công
+              }
               
               Alert.alert('Success', 'Sign up and login successful');
               
