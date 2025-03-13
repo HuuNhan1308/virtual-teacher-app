@@ -1,65 +1,65 @@
 import { useState, useEffect } from 'react';
 import { Audio } from 'expo-av';
-import * as FileSystem from 'expo-file-system';
-import useAPIKeyStore from '@/store/APIKeyStore';
 import useLocalUserStore from '@/store/LocalUserStore';
 import { textToSpeech } from '@/services/chatServices';
+import { LipsyncData } from '@/types/lipsync';
 
 export default function useTextToSpeech() {
   const [sound, setSound] = useState<Audio.Sound | null>(null);
   const [currentPlayingId, setCurrentPlayingId] = useState<number | null>(null);
-  const [currentAudioFile, setCurrentAudioFile] = useState<string | null>(null);
+  const [audioStatus, setAudioStatus] = useState<{ isPlaying: boolean; currentTime: number }>({
+    isPlaying: false,
+    currentTime: 0
+  });
+  const [lipsyncData, setLipsyncData] = useState<LipsyncData | null>(null);
   
-  // Cleanup sound and file when component unmounts
+  // Cleanup sound when component unmounts
   useEffect(() => {
     return () => {
       if (sound) {
         sound.unloadAsync();
       }
-      if (currentAudioFile) {
-        FileSystem.deleteAsync(currentAudioFile, { idempotent: true }).catch(console.error);
-      }
     };
-  }, [sound, currentAudioFile]);
+  }, [sound]);
   
-  async function generateAndSaveAudio(text: string): Promise<string> {
+  async function generateAudio(text: string): Promise<{ audioUrl: string, lipsyncUrl: string }> {
     const { account } = useLocalUserStore.getState();
     const voice = account.profile?.virtualTeacher?.code || 'alloy';
-    const apiKey = useAPIKeyStore.getState().apiKey;
     
-    // Get ArrayBuffer from service
-    const arrayBuffer = await textToSpeech(text, apiKey, voice);
+    // Get audio and lipsync URLs from service
+    const response = await textToSpeech(text, voice);
+    console.log('Text to speech response:', response);
     
-    // Convert ArrayBuffer to Base64
-    const uint8Array = new Uint8Array(arrayBuffer);
-    let binary = '';
-    uint8Array.forEach(byte => {
-      binary += String.fromCharCode(byte);
-    });
-    const base64Data = btoa(binary);
-    
-    // Clean up previous file if exists
-    if (currentAudioFile) {
-      await FileSystem.deleteAsync(currentAudioFile, { idempotent: true });
-    }
-    
-    // Save to temporary file
-    const fileUri = FileSystem.documentDirectory + 'temp_audio.mp3';
-    await FileSystem.writeAsStringAsync(fileUri, base64Data, {
-      encoding: FileSystem.EncodingType.Base64,
-    });
-    
-    // Update current audio file reference
-    setCurrentAudioFile(fileUri);
-    
-    return fileUri;
+    return {
+      audioUrl: response.audioUrl,
+      lipsyncUrl: response.lipSyncUrl
+    };
   }
 
-  async function playAudioFile(fileUri: string): Promise<Audio.Sound> {
+  async function playAudioFile(audioUrl: string): Promise<Audio.Sound> {
     const { sound: newSound } = await Audio.Sound.createAsync(
-      { uri: fileUri },
-      { shouldPlay: true }
+      { uri: audioUrl },
+      { shouldPlay: true, progressUpdateIntervalMillis: 100 }
     );
+
+    // Set up status update handler
+    newSound.setOnPlaybackStatusUpdate((status) => {
+      if (status.isLoaded) {
+        const isPlaying = status.isPlaying;
+        const positionMillis = status.positionMillis;
+        const didJustFinish = status.didJustFinish;
+
+        setAudioStatus({
+          isPlaying: isPlaying,
+          currentTime: positionMillis / 1000 // Convert to seconds
+        });
+
+        // Reset currentPlayingId when playback finishes
+        if (didJustFinish) {
+          setCurrentPlayingId(null);
+        }
+      }
+    });
     
     return newSound;
   }
@@ -68,17 +68,8 @@ export default function useTextToSpeech() {
     if (sound) {
       await sound.stopAsync();
       setCurrentPlayingId(null);
-    }
-  }
-
-  async function cleanupAudioFile() {
-    if (currentAudioFile) {
-      try {
-        await FileSystem.deleteAsync(currentAudioFile, { idempotent: true });
-        setCurrentAudioFile(null);
-      } catch (error) {
-        console.error('Error cleaning up audio file:', error);
-      }
+      setAudioStatus({ isPlaying: false, currentTime: 0 });
+      setLipsyncData(null);
     }
   }
 
@@ -93,38 +84,38 @@ export default function useTextToSpeech() {
       // Cleanup current sound if exists
       if (sound) {
         await sound.unloadAsync();
+        setAudioStatus({ isPlaying: false, currentTime: 0 });
+        setLipsyncData(null);
       }
       
       // Update current playing message ID
       setCurrentPlayingId(message.id);
       
-      // Generate audio and save to file
-      const fileUri = await generateAndSaveAudio(message.text || "");
+      // Generate audio and get URLs
+      const { audioUrl, lipsyncUrl } = await generateAudio(message.text || "");
+      
+      // Fetch lipsync data
+      const lipsyncResponse = await fetch(lipsyncUrl);
+      const newLipsyncData = await lipsyncResponse.json();
+      setLipsyncData(newLipsyncData);
       
       // Play the audio
-      const newSound = await playAudioFile(fileUri);
-      
-      // Save sound reference
+      const newSound = await playAudioFile(audioUrl);
       setSound(newSound);
-      
-      // Handle playback completion
-      newSound.setOnPlaybackStatusUpdate(async (status) => {
-        if ('isLoaded' in status && status.isLoaded && status.didJustFinish) {
-          setCurrentPlayingId(null);
-          // Cleanup the audio file after playback is complete
-          await cleanupAudioFile();
-        }
-      });
+      await newSound.playAsync();
     } catch (error) {
       console.error('Error playing message audio:', error);
       setCurrentPlayingId(null);
-      await cleanupAudioFile();
+      setAudioStatus({ isPlaying: false, currentTime: 0 });
+      setLipsyncData(null);
     }
   }
-  
+
   return {
     currentPlayingId,
     playMessageAudio,
     stopPlayback,
+    audioStatus,
+    lipsyncData
   };
-} 
+}

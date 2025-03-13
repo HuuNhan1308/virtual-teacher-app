@@ -1,6 +1,7 @@
 import { Canvas } from "@react-three/fiber/native";
-import React, { Suspense } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, LogBox } from "react-native";
+import { LogBox } from 'react-native';
+import React, { Suspense, useState } from "react";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
 import GirlFriend from "@/components/GirlFriend";
 import { Environment } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
@@ -12,6 +13,13 @@ import useLocalUserStore from "@/store/LocalUserStore";
 import Message from "@/components/Message";
 import { useRouter } from 'expo-router';
 import { EvaluationMessage } from '@/types';
+
+// Ignore specific THREE.js related warnings
+LogBox.ignoreLogs([
+  "THREE.WebGLProgram: Program Info Log:",
+  "THREE.PropertyBinding: No target node found for track:",
+  "material.dispersion",
+]);
 
 export default function Chat() {
   const router = useRouter();
@@ -26,7 +34,8 @@ export default function Chat() {
     setShowTextInput,
     scrollViewRef,
     sendMessage,
-    isLessonCompleted
+    isLessonCompleted,
+    isLoadingPrompt
   } = useChat();
 
   const {
@@ -45,8 +54,13 @@ export default function Chat() {
   const {
     currentPlayingId,
     playMessageAudio,
-    stopPlayback
+    stopPlayback,
+    audioStatus,
+    lipsyncData
   } = useTextToSpeech();
+
+  // State để kiểm soát việc hiển thị message area
+  const [showMessageArea, setShowMessageArea] = useState(false);
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
@@ -54,7 +68,11 @@ export default function Chat() {
     
     const text = inputMessage;
     setInputMessage("");
-    await sendMessage(text, playMessageAudio);
+    await sendMessage(text, async (message) => {
+      if (!message.isUser) {
+        await playMessageAudio(message);
+      }
+    });
   };
 
   // Xử lý khi người dùng dừng ghi âm
@@ -65,16 +83,15 @@ export default function Chat() {
       const text = await stopRecording();
       
       if (text) {
-        await sendMessage(text, playMessageAudio);
+        await sendMessage(text, async (message) => {
+          if (!message.isUser) {
+            await playMessageAudio(message);
+          }
+        });
       }
     } catch (error) {
       console.error('Error processing voice:', error);
     }
-  };
-
-  // Xử lý navigate đến màn hình đăng ký
-  const handleNavigateToRegister = () => {
-    router.push('/(auth)/sign-up');
   };
 
   // Thêm handler cho đánh giá
@@ -86,7 +103,6 @@ export default function Chat() {
     }));
     
     const result = await evaluateEnglishProficiency(formattedMessages);
-    console.log(result);
     
     // Lưu trình độ tiếng Anh vào local storage nếu đánh giá thành công
     if (result) {
@@ -94,72 +110,109 @@ export default function Chat() {
       localUserStore.setProfileData({ level: result.level });
       localUserStore.logAccountData();
       console.log('Đã lưu trình độ tiếng Anh:', result.level);
-
-      console.log(localUserStore.getAccount());
     }
+  };
+
+  // Toggle hiển thị message area
+  const toggleMessageArea = () => {
+    setShowMessageArea(!showMessageArea);
   };
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
       {/* Container chứa model 3D */}
-      <View className="flex-[0.25] bg-white m-4 rounded-[20px] overflow-hidden shadow-lg relative">
-        <Canvas 
-          camera={{ 
-            position: [0, 0, 1.8],
-            fov: 15
-          }} 
-          onCreated={(state) => {
-            state.gl.localClippingEnabled = true;
+      <View className={`flex-1 bg-white m-4 mt-4 mb-2 rounded-[20px] overflow-hidden shadow-lg relative`}>
+        {isLoadingPrompt ? (
+          <View className="flex-1 items-center justify-center">
+            <ActivityIndicator size="large" color="#4F46E5" />
+            <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
+              Waiting for teachers to go to class...
+            </Text>
+          </View>
+        ) : (
+          <Canvas 
+            camera={{ 
+              position: [0, 0, 1.8],
+              fov: 25
+            }} 
+            onCreated={(state) => {
+              state.gl.localClippingEnabled = true;
+              
+              const _gl = state.gl.getContext();
+              const pixelStorei = _gl.pixelStorei.bind(_gl);
+              _gl.pixelStorei = function (...args) {
+                const [parameter] = args;
+                switch (parameter) {
+                  case _gl.UNPACK_FLIP_Y_WEBGL:
+                    return pixelStorei(...args);
+                }
+              };
+            }}
+          >
+            <color attach="background" args={["#000000"]} />
             
-            const _gl = state.gl.getContext();
-            const pixelStorei = _gl.pixelStorei.bind(_gl);
-            _gl.pixelStorei = function (...args) {
-              const [parameter] = args;
-              switch (parameter) {
-                case _gl.UNPACK_FLIP_Y_WEBGL:
-                  return pixelStorei(...args);
-              }
-            };
-          }}
-        >
-          <color attach="background" args={["#f5f5f5"]} />
-          
-          <Suspense fallback={null}>
-            <Environment
-              preset="sunset"
-              background
-              blur={0.8}
-            />
-            <ambientLight intensity={1.2} />
-          
-            <GirlFriend position={[0, -1.6, 0]}/>
-          </Suspense>
-        </Canvas>
+            <Suspense fallback={null}>
+              <Environment
+                preset="sunset"
+                background
+                blur={0.8}
+              />
+              <ambientLight intensity={1.2} />
+            
+              <GirlFriend 
+                position={[0, -1.6, 0]}
+                lipsyncData={lipsyncData}
+                audioStatus={audioStatus}
+              />
+            </Suspense>
+          </Canvas>
+        )}
       </View>
 
       {/* Chat Container */}
-      <View className="flex-[0.75] bg-white m-4 rounded-[20px] shadow-lg">
-        {/* Messages Area */}
-        <ScrollView 
-          ref={scrollViewRef}
-          className="flex-1 p-4"
-          contentContainerStyle={{ 
-            flexGrow: 1,
-            paddingBottom: isRecording ? 60 : 20 
-          }}
-        >
-          {messages.map((message) => (
-            <Message
-              key={message.id}
-              message={message}
-              onPlay={!message.isUser ? playMessageAudio : undefined}
-              onStop={!message.isUser ? stopPlayback : undefined}
-              isPlaying={currentPlayingId === message.id}
+      <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea ? 'flex-[0.2]' : 'flex-1'}`}>
+        {/* Header với nút ẩn/hiện */}
+        <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
+          <Text className="font-medium text-lg text-gray-800">Tin nhắn</Text>
+          <TouchableOpacity 
+            onPress={toggleMessageArea}
+            className="w-8 h-8 items-center justify-center"
+          >
+            <Ionicons 
+              name={showMessageArea ? "chevron-down-outline" : "chevron-up-outline"} 
+              size={24} 
+              color="#4F46E5" 
             />
-          ))}
-          
-          <View style={{ height: isRecording ? 40 : 20 }} />
-        </ScrollView>
+          </TouchableOpacity>
+        </View>
+
+        {/* Messages Area - Sử dụng View bao bọc để kiểm soát chiều cao */}
+        <View style={{ 
+          flex: showMessageArea ? 1 : 0, 
+          height: showMessageArea ? undefined : 0,
+          overflow: 'hidden'
+        }}>
+          <ScrollView 
+            ref={scrollViewRef}
+            className="p-4"
+            contentContainerStyle={{ 
+              flexGrow: 1,
+              paddingBottom: isRecording ? 60 : 20 
+            }}
+          >
+            {messages.map((message) => (
+              <Message
+                key={message.id}
+                message={message}
+                onPlay={!message.isUser ? playMessageAudio : undefined}
+                onStop={!message.isUser ? stopPlayback : undefined}
+                isPlaying={currentPlayingId === message.id}
+              />
+            ))}
+            
+            <View style={{ height: isRecording ? 40 : 20 }} />
+          </ScrollView>
+        </View>
 
         {/* Lesson Completed UI */}
         {isLessonCompleted ? (
@@ -190,7 +243,7 @@ export default function Chat() {
             )}
 
             <TouchableOpacity 
-              onPress={handleNavigateToRegister}
+              onPress={() => router.push('/(auth)/sign-up')}
               className="bg-green-500 rounded-full py-3 px-6"
             >
               <Text className="text-white text-center font-medium">
@@ -201,13 +254,23 @@ export default function Chat() {
         ) : (
           /* Input Area */
           <View className="flex-row items-center p-4 border-t border-gray-200">
-            <TouchableOpacity 
-              onPress={() => setShowTextInput(true)}
-              className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
-              disabled={isLessonCompleted}
-            >
-              <Ionicons name="keypad-outline" size={20} color="white" />
-            </TouchableOpacity>
+            {!showTextInput ? (
+              <TouchableOpacity 
+                onPress={() => setShowTextInput(true)}
+                className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+                disabled={isLessonCompleted}
+              >
+                <Ionicons name="keypad-outline" size={20} color="white" />
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity 
+                onPress={() => setShowTextInput(false)}
+                className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
+                disabled={isLessonCompleted}
+              >
+                <Ionicons name="mic-outline" size={20} color="white" />
+              </TouchableOpacity>
+            )}
 
             {showTextInput ? (
               <View className="flex-1 flex-row items-center mx-2">
@@ -219,13 +282,6 @@ export default function Chat() {
                   multiline
                   editable={!isLoading && !isLessonCompleted}
                 />
-                <TouchableOpacity 
-                  onPress={() => setShowTextInput(false)}
-                  className="w-10 h-10 bg-gray-300 rounded-full items-center justify-center"
-                  disabled={isLessonCompleted}
-                >
-                  <Ionicons name="mic-outline" size={20} color="white" />
-                </TouchableOpacity>
               </View>
             ) : (
               <View className="flex-1 items-center">

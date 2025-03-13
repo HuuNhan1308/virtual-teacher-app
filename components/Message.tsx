@@ -5,12 +5,17 @@ import { Message as MessageType } from '@/types';
 
 interface MessageProps {
   message: MessageType;
-  onPlay?: (message: MessageType) => void;
+  onPlay?: (message: MessageType, format?: string) => void;
   onStop?: () => void;
   isPlaying?: boolean;
 }
 
-export default function Message({ message, onPlay, onStop, isPlaying }: MessageProps) {
+export default function Message({ 
+  message, 
+  onPlay, 
+  onStop, 
+  isPlaying,
+}: MessageProps) {
   const [showTranslation, setShowTranslation] = useState(false);
   const [translatedText, setTranslatedText] = useState<string | undefined>(message.translation);
 
