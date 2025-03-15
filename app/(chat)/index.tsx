@@ -126,7 +126,7 @@ export default function Chat() {
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#4F46E5" />
             <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
-              Waiting for teachers to go to class...
+              Waiting for teachers join to class...
             </Text>
           </View>
         ) : (
@@ -173,7 +173,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">Tin nhắn</Text>
+          <Text className="font-medium text-lg text-gray-800">Conversation</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -276,7 +276,7 @@ export default function Chat() {
               <View className="flex-1 flex-row items-center mx-2">
                 <TextInput
                   className="flex-1 bg-gray-100 rounded-full px-4 py-2 mr-2"
-                  placeholder="Nhập tin nhắn..."
+                  placeholder="Type your message..."
                   value={inputMessage}
                   onChangeText={setInputMessage}
                   multiline
@@ -300,7 +300,7 @@ export default function Chat() {
                 </TouchableOpacity>
                 {isRecording && (
                   <Text className="text-xs text-gray-500 mt-1">
-                    Đang ghi âm...
+                    Recording...
                   </Text>
                 )}
               </View>

@@ -3,6 +3,12 @@ export type ChatMessage = {
   content: string;
 };
 
+export type AudioSegment = {
+  text: string;
+  audioUrl: string;
+  lipsyncUrl: string;
+};
+
 export type Message = {
   id: number;
   text: string;
@@ -10,6 +16,9 @@ export type Message = {
   translation?: string;
   progress?: number;
   rawContent?: string;
+
+  audioSegments?: AudioSegment[];
+  audioSegmentsLoaded?: boolean;
 };
 
 export type OpenAIResponse = {
