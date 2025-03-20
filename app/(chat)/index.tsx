@@ -1,8 +1,8 @@
 import { Canvas } from "@react-three/fiber/native";
 import { LogBox } from 'react-native';
-import React, { Suspense, useState } from "react";
+import React, { Suspense, useState, useEffect, useRef } from "react";
 import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
-import GirlFriend from "@/components/GirlFriend";
+import Avatar from "@/components/Avatar";
 import { Environment } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
@@ -27,16 +27,18 @@ export default function Chat() {
   // Sử dụng các custom hooks
   const { 
     messages, 
-    inputMessage, 
-    setInputMessage, 
     isLoading, 
     showTextInput, 
     setShowTextInput,
-    scrollViewRef,
     sendMessage,
     isLessonCompleted,
     isLoadingPrompt
   } = useChat();
+
+  // Move input state to component level
+  const [inputMessage, setInputMessage] = useState("");
+  // Move scrollViewRef to component level
+  const scrollViewRef = useRef<ScrollView>(null);
 
   const {
     englishLevel,
@@ -61,6 +63,33 @@ export default function Chat() {
 
   // State để kiểm soát việc hiển thị message area
   const [showMessageArea, setShowMessageArea] = useState(false);
+  
+  // Scroll to bottom whenever messages change
+  useEffect(() => {
+    if (scrollViewRef.current) {
+      setTimeout(() => {
+        scrollViewRef.current?.scrollToEnd({ animated: true });
+      }, 100);
+    }
+  }, [messages]);
+  
+  useEffect(() => {
+    // Chỉ phát khi loading hoàn tất và chưa phát trước đó
+    if (!isLoadingPrompt && messages.length > 0) {
+      const openingMessage = messages[0];
+      // Đảm bảo tin nhắn đầu tiên là từ hệ thống (không phải từ user)
+      if (!openingMessage.isUser) {
+        playMessageAudio(openingMessage);
+      }
+    }
+  }, [isLoadingPrompt]);
+
+  // Tự động mở rộng message area khi bài học hoàn thành
+  useEffect(() => {
+    if (isLessonCompleted) {
+      setShowMessageArea(true);
+    }
+  }, [isLessonCompleted]);
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
@@ -115,6 +144,9 @@ export default function Chat() {
 
   // Toggle hiển thị message area
   const toggleMessageArea = () => {
+    // Không cho phép thu gọn khi bài học đã hoàn thành
+    if (isLessonCompleted) return;
+    
     setShowMessageArea(!showMessageArea);
   };
 
@@ -149,7 +181,7 @@ export default function Chat() {
               };
             }}
           >
-            <color attach="background" args={["#000000"]} />
+            <color attach="background" args={["#FFFFFF"]} />
             
             <Suspense fallback={null}>
               <Environment
@@ -159,7 +191,7 @@ export default function Chat() {
               />
               <ambientLight intensity={1.2} />
             
-              <GirlFriend 
+              <Avatar 
                 position={[0, -1.6, 0]}
                 lipsyncData={lipsyncData}
                 audioStatus={audioStatus}
@@ -170,18 +202,19 @@ export default function Chat() {
       </View>
 
       {/* Chat Container */}
-      <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea ? 'flex-[0.2]' : 'flex-1'}`}>
+      <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
           <Text className="font-medium text-lg text-gray-800">Conversation</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
+            disabled={isLessonCompleted}
           >
             <Ionicons 
               name={showMessageArea ? "chevron-down-outline" : "chevron-up-outline"} 
               size={24} 
-              color="#4F46E5" 
+              color={isLessonCompleted ? "#D1D5DB" : "#4F46E5"} 
             />
           </TouchableOpacity>
         </View>
@@ -218,7 +251,7 @@ export default function Chat() {
         {isLessonCompleted ? (
           <View className="p-4 border-t border-gray-200 bg-blue-50">
             <Text className="text-center font-medium text-lg mb-3 text-blue-800">
-              Chúc mừng! Bạn đã hoàn thành bài học.
+              Congratulations! You have completed the test.
             </Text>
             
             {!englishLevel ? (
@@ -228,17 +261,19 @@ export default function Chat() {
                 disabled={isEvaluating}
               >
                 <Text className="text-white text-center font-medium">
-                  {isEvaluating ? "Đang đánh giá..." : "Đánh giá trình độ tiếng Anh"}
+                  {isEvaluating ? "Evaluating..." : "Evaluate english level"}
                 </Text>
               </TouchableOpacity>
             ) : (
-              <View className="bg-white rounded-lg p-4 mb-3">
-                <Text className="text-lg font-bold text-center mb-2 text-blue-800">
-                  Trình độ: {englishLevel.level}
-                </Text>
-                <Text className="text-gray-700 text-center">
-                  {englishLevel.rationale}
-                </Text>
+              <View style={{maxHeight: 200}} className="mb-3">
+                <ScrollView className="bg-white rounded-lg p-4">
+                  <Text className="text-lg font-bold text-center mb-2 text-blue-800">
+                    Level: {englishLevel.level}
+                  </Text>
+                  <Text className="text-gray-700 text-center">
+                    {englishLevel.rationale}
+                  </Text>
+                </ScrollView>
               </View>
             )}
 
@@ -247,7 +282,7 @@ export default function Chat() {
               className="bg-green-500 rounded-full py-3 px-6"
             >
               <Text className="text-white text-center font-medium">
-                Đăng ký ngay để cải thiện trình độ
+                Register now to improve your English level
               </Text>
             </TouchableOpacity>
           </View>

@@ -1,10 +1,8 @@
-import { ChatMessage, EvaluationMessage, Message, OpenAIResponse } from '@/types';
+import { EvaluationMessage, Message } from '@/types';
 import { ApiResponse } from '@/types/ApiResponse.model';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
-import { Platform } from 'react-native';
 import httpRequest from '@/lib/httpRequest';
-import { Buffer } from "buffer";
 
 export const sendChatMessage = async (messages: Message[], apiKey: string, systemPrompt: string | null = null) => {
   try {
@@ -190,7 +188,11 @@ Please respond in JSON format with the following structure:
     console.log('English level evaluation:', content);
 
     try {
-      return JSON.parse(content);
+      // return JSON.parse(content);
+      return {
+        level: "A1",
+        rationale: "Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      };
     } catch (error) {
       console.error('Error parsing evaluation response:', error);
       return {

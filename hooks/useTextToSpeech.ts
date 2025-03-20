@@ -161,10 +161,17 @@ export default function useTextToSpeech() {
    * Creates an audio sound object and sets up its status tracking
    */
   async function playAudioFile(audioUrl: string): Promise<Audio.Sound> {
+    // Giá trị hợp lý: 200ms là sự cân bằng giữa hiệu suất và độ mượt của lipsync
+    // Thấp hơn (100ms): lipsync mượt hơn nhưng ảnh hưởng FPS
+    // Cao hơn (300-500ms): FPS cao hơn nhưng lipsync giật
     const { sound: newSound } = await Audio.Sound.createAsync(
       { uri: audioUrl },
-      { shouldPlay: true, progressUpdateIntervalMillis: 100 }
+      { shouldPlay: true, progressUpdateIntervalMillis: 200 }
     );
+
+    // Sử dụng throttled updates
+    let lastUpdateTime = 0;
+    const THROTTLE_INTERVAL = 150; // 150ms throttle để giảm áp lực cho renderer
 
     // Set up status update handler
     newSound.setOnPlaybackStatusUpdate((status) => {
@@ -172,17 +179,37 @@ export default function useTextToSpeech() {
         const isPlaying = status.isPlaying;
         const positionMillis = status.positionMillis;
         const didJustFinish = status.didJustFinish;
+        const currentTime = Date.now();
 
-        setAudioStatus({
-          isPlaying: isPlaying,
-          currentTime: positionMillis / 1000, // Convert to seconds
-        });
+        // Chỉ cập nhật UI khi vượt qua thời gian throttle hoặc khi kết thúc audio
+        if (didJustFinish || currentTime - lastUpdateTime > THROTTLE_INTERVAL) {
+          lastUpdateTime = currentTime;
+          
+          setAudioStatus({
+            isPlaying: isPlaying,
+            currentTime: positionMillis / 1000, // Convert to seconds
+          });
+        }
 
         // When segment finishes playing
         if (didJustFinish) {
+          // Reset lipsync data trước khi segment kết thúc
+          setLipsyncData(null);
+          
           // Increment completed segments counter
           completedSegments.current += 1;
           setIsPlaying(false);
+          
+          // Đảm bảo viseme được reset ngay khi audio kết thúc
+          setTimeout(() => {
+            if (!isPlaying) {
+              setAudioStatus(prev => ({
+                ...prev,
+                isPlaying: false, 
+                currentTime: 0
+              }));
+            }
+          }, 50);
         }
       }
     });
@@ -204,12 +231,6 @@ export default function useTextToSpeech() {
       
       // Reset all playback states
       resetPlaybackState();
-      
-      // Clear queue and segment data
-      setAudioQueue([]);
-      setIsPlaying(false);
-      currentSegmentIndex.current = 0;
-      segmentsData.current = [];
     } catch (error) {
       console.error("Error stopping playback:", error);
       // Even if there's an error, still reset states
