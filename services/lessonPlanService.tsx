@@ -29,7 +29,7 @@ export const getRoadmapByLevel = async (level: string) => {
         },
       }
     )) as ApiResponse<LessonPlan[]>;
-    return response.data;
+    return response;
   } catch (error) {
     console.error("Error getting roadmap by level:", error);
     throw new Error("Failed to get roadmap by level");
