@@ -26,6 +26,16 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
+        name="(lesson)"
+        options={{
+          title: 'Lesson',
+          tabBarIcon: ({ color }) => (
+            <FontAwesome5 name="book" size={24} color={color} />
+          ),
+          headerShown: false
+        }}
+      />
+      <Tabs.Screen
         name="profile"
         options={{
           title: 'Profile',
