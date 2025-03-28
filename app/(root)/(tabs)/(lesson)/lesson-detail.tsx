@@ -24,14 +24,13 @@ const LessonDetail = () => {
   }
 
   const navigateToConversation = (conversationId: string) => {
-    router.push(`/(lesson)/${lesson.id}/conversation/${conversationId}`)
+    // router.push(`/(lesson)/${lesson.id}/conversation/${conversationId}`)
   }
 
   const handleCreateConversation = () => {
     // TODO: Implement conversation creation
     console.log("Create new conversation")
   }
-
   return (
     <SafeAreaView className="flex-1 bg-white">
       {/* Header with Gradient Background */}
@@ -156,7 +155,7 @@ const LessonDetail = () => {
           </View>
 
           {lesson.conversationScripts.length > 0 ? (
-            <View className="flex-row flex-wrap -m-1">
+            <View className="flex-row flex-wrap -m-1 justify-between">
               {lesson.conversationScripts.map((script: any, index: number) => (
                 <View 
                   key={script.id}

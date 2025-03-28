@@ -1,5 +1,5 @@
 import httpRequest from "@/lib/httpRequest";
-import { UserData } from "@/types";
+import { UserData, UserProfile } from "@/types";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
 
@@ -55,5 +55,23 @@ export const updateProfile = async (profileData: UserData): Promise<ApiResponse>
   } catch (error) {
     console.error("Error updating profile:", error);
     throw error; // Ném lại lỗi để xử lý ở nơi gọi hàm
+  }
+};
+
+export const getMyProfile = async () => {
+  try {
+    const token = useAuthStore.getState().token;
+    const response: ApiResponse<UserProfile> = await httpRequest.get(
+      "/account/getMyAccount",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+    return response?.data;
+  } catch (error) {
+    console.error("Error getting my profile:", error);
+    throw error;
   }
 };
