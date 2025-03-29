@@ -918,14 +918,14 @@ const Profile = () => {
         </ScrollView>
 
         {!isEditing && (
-          <View className="absolute bottom-6 left-5 right-5">
+          <View className="absolute bottom-0 left-0 right-0 z-[200] px-5 bg-white pb-[80px] pt-4 border-t border-gray-100">
             <TouchableOpacity
               onPress={handleLogout}
-              className="flex-row items-center justify-center px-6 py-4 bg-white border border-red-200 rounded-xl"
+              className="flex-row items-center justify-center px-6 py-4 bg-red-500 rounded-xl"
               activeOpacity={0.7}
             >
-              <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-              <Text className="ml-2 text-base text-red-500 font-JakartaSemiBold">
+              <Ionicons name="log-out-outline" size={20} color="#FFFFFF" />
+              <Text className="ml-2 text-base text-white font-JakartaSemiBold">
                 Log out
               </Text>
             </TouchableOpacity>
@@ -1220,18 +1220,5 @@ const Profile = () => {
     </SafeAreaView>
   );
 };
-
-const styles = StyleSheet.create({
-  cardShadow: {
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-});
 
 export default Profile;
