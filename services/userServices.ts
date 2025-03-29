@@ -69,7 +69,7 @@ export const getMyProfile = async () => {
         },
       }
     );
-    return response?.data.data;
+    return response?.data;
   } catch (error) {
     console.error("Error getting my profile:", error);
     throw error;

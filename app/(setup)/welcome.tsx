@@ -34,13 +34,13 @@ export default function Welcome() {
         {/* Overlay để làm tối background một chút */}
         <View className="flex-1 bg-black/30">
           {/* Buttons Container - đặt ở cuối màn hình */}
-          <View className="absolute bottom-16 w-full px-8">
+          <View className="absolute w-full px-8 bottom-16">
             <TouchableOpacity
               onPress={() => router.push("/(setup)/basic-setup")}
-              className="bg-white/90 py-4 rounded-full w-full shadow-lg"
+              className="w-full py-4 rounded-full shadow-lg bg-white/90"
               activeOpacity={0.9}
             >
-              <Text className="text-blue-500 text-lg text-center font-JakartaSemiBold">
+              <Text className="text-lg text-center text-blue-500 font-JakartaSemiBold">
                 Get Started
               </Text>
             </TouchableOpacity>
@@ -51,7 +51,7 @@ export default function Welcome() {
                 className="mt-4"
                 activeOpacity={0.7}
               >
-                <Text className="text-white text-xl text-center underline font-JakartaSemiBold">
+                <Text className="text-xl text-center text-white underline font-JakartaSemiBold">
                   Login
                 </Text>
               </TouchableOpacity>
@@ -60,11 +60,11 @@ export default function Welcome() {
                 onPress={async () => {
                   await logout();
                 }}
-                className="mt-4 bg-red-500 py-4 rounded-full w-full"
+                className="w-full py-4 mt-4 bg-red-500 rounded-full"
                 activeOpacity={0.7}
               >
-                <Text className="text-white font-semibold text-xl text-center font-JakartaSemiBold">
-                  Đăng xuất
+                <Text className="text-xl font-semibold text-center text-white font-JakartaSemiBold">
+                  Log out
                 </Text>
               </TouchableOpacity>
             )}

@@ -33,8 +33,10 @@ const Lesson = () => {
     [key: string]: boolean;
   }>({});
   const [selectedLevel, setSelectedLevel] = useState("");
-  const [userMaxLevel, setUserMaxLevel] = useState("B1"); // This should come from user profile
-  const [isLoading, setIsLoading] = useState(false);
+  const [userMaxLevel, setUserMaxLevel] = useState("");
+  const [isLoading, setIsLoading] = useState(true);
+  const [isProfileLoading, setIsProfileLoading] = useState(true);
+  const [error, setError] = useState("");
   const screenWidth = Dimensions.get("window").width;
 
   useEffect(() => {
@@ -42,22 +44,40 @@ const Lesson = () => {
   }, []);
 
   useEffect(() => {
-    fetchRoadmap(selectedLevel);
+    if (selectedLevel && selectedLevel !== "") {
+      fetchRoadmap(selectedLevel);
+    }
   }, [selectedLevel]);
 
   const getUserProfile = async () => {
-    getMyProfile().then((response : any) => {
-      const data = response?.data
+    try {
+      setIsProfileLoading(true);
+      const response = await getMyProfile();
+      const data = response?.data;
       if (data) {
-        setUserMaxLevel(data?.profile?.level);
-        setSelectedLevel(data?.profile?.level);
+        setUserMaxLevel(data?.profile?.level || "A1");
+        setSelectedLevel(data?.profile?.level || "A1");
+      } else {
+        // Default to A1 if profile data is not available
+        setUserMaxLevel("A1");
+        setSelectedLevel("A1");
       }
-    });
+    } catch (error) {
+      console.error("Error fetching user profile:", error);
+      // Set defaults in case of error
+      setUserMaxLevel("A1");
+      setSelectedLevel("A1");
+    } finally {
+      setIsProfileLoading(false);
+    }
   };
 
   const fetchRoadmap = async (level: string) => {
+    if (!level) return;
+
     try {
       setIsLoading(true);
+      setError("");
       const res = (await getRoadmapByLevel(level)) as ApiResponse<LessonPlan[]>;
       if (res.statusCode === 200) {
         const sortedLessons = [...res.data].sort((a, b) =>
@@ -65,10 +85,11 @@ const Lesson = () => {
         );
         setRoadmap(sortedLessons);
       } else {
-        throw new Error("Failed to fetch roadmap");
+        throw new Error("Failed to get roadmap by level");
       }
     } catch (error) {
       console.error("Error fetching roadmap:", error);
+      setError("Failed to load lessons. Please try again.");
       setRoadmap([]);
     } finally {
       setIsLoading(false);
@@ -76,10 +97,14 @@ const Lesson = () => {
   };
 
   const isLevelLocked = (levelId: string) => {
+    if (!userMaxLevel) return true; // If max level isn't loaded yet, lock everything
+
     const levels = ["A1", "A2", "B1", "B2", "C1", "C2"];
     const userMaxIndex = levels.indexOf(userMaxLevel);
     const levelIndex = levels.indexOf(levelId);
-    return levelIndex > userMaxIndex;
+
+    // Only lock levels that are higher than the user's maximum level
+    return userMaxIndex === -1 || levelIndex > userMaxIndex;
   };
 
   const toggleLesson = (lessonId: string) => {
@@ -137,73 +162,87 @@ const Lesson = () => {
           <Text className="text-2xl font-bold text-slate-800">
             My Learning Path
           </Text>
-          <Text className="text-sm text-slate-500 mt-1">
+          <Text className="mt-1 text-sm text-slate-500">
             Track your progress through lessons
           </Text>
         </View>
 
         {/* Level Tabs */}
         <View className="bg-white border-b border-slate-200">
-          <ScrollView 
-            horizontal 
+          <ScrollView
+            horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={{ paddingHorizontal: 16 }}
             className="py-3"
           >
-            {LEVELS.map((level) => {
-              const isLocked = isLevelLocked(level.id);
-              const isSelected = selectedLevel === level.id;
-              const isCurrentLevel = userMaxLevel === level.id;
-              return (
-                <TouchableOpacity
-                  key={level.id}
-                  onPress={() => !isLocked && setSelectedLevel(level.id)}
-                  className={`h-[52px] w-[100px] rounded-xl mr-3 items-center justify-center ${
-                    isSelected
-                      ? "bg-indigo-600"
-                      : isCurrentLevel
-                      ? "bg-indigo-100"
-                      : isLocked
-                      ? "bg-slate-50"
-                      : "bg-white border border-slate-200"
-                  } ${isLocked ? "opacity-70" : ""}`}
-                  disabled={isLocked}
-                >
-                  <Text
-                    className={`text-sm font-semibold leading-none mb-1.5 ${
+            {isProfileLoading ? (
+              // Show loading placeholder for level tabs
+              <View className="flex-row items-center justify-center w-full h-[52px]">
+                <ActivityIndicator size="small" color="#4F46E5" />
+                <Text className="ml-2 text-sm text-slate-500">
+                  Loading levels...
+                </Text>
+              </View>
+            ) : (
+              LEVELS.map((level) => {
+                const isLocked = isLevelLocked(level.id);
+                const isSelected = selectedLevel === level.id;
+                const isCurrentLevel = userMaxLevel === level.id;
+                return (
+                  <TouchableOpacity
+                    key={level.id}
+                    onPress={() => !isLocked && setSelectedLevel(level.id)}
+                    className={`h-[52px] w-[100px] rounded-xl mr-3 items-center justify-center ${
                       isSelected
-                        ? "text-white"
+                        ? "bg-indigo-600"
                         : isCurrentLevel
-                        ? "text-indigo-600"
+                        ? "bg-indigo-100"
                         : isLocked
-                        ? "text-slate-400"
-                        : "text-slate-700"
-                    }`}
+                        ? "bg-slate-50"
+                        : "bg-white border border-slate-200"
+                    } ${isLocked ? "opacity-70" : ""}`}
+                    disabled={isLocked}
                   >
-                    {level.id}
-                  </Text>
-                  <Text
-                    className={`text-[11px] leading-none text-center px-1 ${
-                      isSelected
-                        ? "text-white/90"
-                        : isCurrentLevel
-                        ? "text-indigo-500"
-                        : isLocked
-                        ? "text-slate-400"
-                        : "text-slate-500"
-                    }`}
-                    numberOfLines={1}
-                  >
-                    {level.name}
-                  </Text>
-                  {isLocked && (
-                    <View className="absolute top-2 right-2">
-                      <Ionicons name="lock-closed" size={10} color="#94A3B8" />
-                    </View>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
+                    <Text
+                      className={`text-sm font-semibold leading-none mb-1.5 ${
+                        isSelected
+                          ? "text-white"
+                          : isCurrentLevel
+                          ? "text-indigo-600"
+                          : isLocked
+                          ? "text-slate-400"
+                          : "text-slate-700"
+                      }`}
+                    >
+                      {level.id}
+                    </Text>
+                    <Text
+                      className={`text-[11px] leading-none text-center px-1 ${
+                        isSelected
+                          ? "text-white/90"
+                          : isCurrentLevel
+                          ? "text-indigo-500"
+                          : isLocked
+                          ? "text-slate-400"
+                          : "text-slate-500"
+                      }`}
+                      numberOfLines={1}
+                    >
+                      {level.name}
+                    </Text>
+                    {isLocked && (
+                      <View className="absolute top-2 right-2">
+                        <Ionicons
+                          name="lock-closed"
+                          size={10}
+                          color="#94A3B8"
+                        />
+                      </View>
+                    )}
+                  </TouchableOpacity>
+                );
+              })
+            )}
           </ScrollView>
         </View>
 
@@ -211,12 +250,33 @@ const Lesson = () => {
           className="flex-1 px-4 pt-2"
           showsVerticalScrollIndicator={false}
         >
-          {isLoading ? (
-            <View className="flex-1 items-center justify-center py-8">
+          {isLoading || isProfileLoading ? (
+            <View className="items-center justify-center flex-1 py-8">
               <ActivityIndicator size="large" color="#4F46E5" />
-              <Text className="text-sm text-slate-500 mt-4">
+              <Text className="mt-4 text-sm text-slate-500">
                 Loading lessons...
               </Text>
+            </View>
+          ) : error ? (
+            <View className="items-center justify-center py-8">
+              <View className="items-center justify-center w-16 h-16 mb-4 bg-red-100 rounded-full">
+                <Ionicons name="warning-outline" size={28} color="#EF4444" />
+              </View>
+              <Text className="mb-2 text-lg font-semibold text-slate-800">
+                Oops! Something went wrong
+              </Text>
+              <Text className="mb-6 text-sm text-center text-slate-500">
+                {error}
+              </Text>
+              <TouchableOpacity
+                onPress={() => fetchRoadmap(selectedLevel)}
+                className="flex-row items-center px-4 py-2 bg-indigo-100 rounded-lg"
+              >
+                <Ionicons name="refresh" size={18} color="#4F46E5" />
+                <Text className="ml-2 text-sm font-medium text-indigo-700">
+                  Try Again
+                </Text>
+              </TouchableOpacity>
             </View>
           ) : roadmap.length > 0 ? (
             roadmap.map((lesson) => {
@@ -228,21 +288,29 @@ const Lesson = () => {
               return (
                 <View
                   key={lesson.id}
-                  className="mb-4 bg-white rounded-xl shadow-sm border border-slate-100"
+                  style={{
+                    shadowColor: "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: 0.1,
+                    shadowRadius: 6,
+                    elevation: 3,
+                    marginBottom: 16,
+                  }}
+                  className="bg-white border rounded-xl border-slate-100"
                 >
                   <View className="p-4">
                     <View className="flex-row items-start justify-between">
                       <View className="flex-1 mr-3">
-                        <Text className="text-lg font-semibold text-slate-800 mb-1">
+                        <Text className="mb-1 text-lg font-semibold text-slate-800">
                           {lesson.title}
                         </Text>
-                        <View className="flex-row items-center flex-wrap">
+                        <View className="flex-row flex-wrap items-center">
                           <View className="bg-indigo-600 px-2 py-0.5 rounded mr-2 mb-2">
                             <Text className="text-xs font-medium text-white">
                               {lesson.level}
                             </Text>
                           </View>
-                          <Text className="text-sm text-slate-600 mr-2 mb-2">
+                          <Text className="mb-2 mr-2 text-sm text-slate-600">
                             {lesson.topic}
                           </Text>
                           <View className="flex-row items-center mb-2">
@@ -251,7 +319,7 @@ const Lesson = () => {
                               size={14}
                               color="#94A3B8"
                             />
-                            <Text className="text-sm text-slate-400 ml-1">
+                            <Text className="ml-1 text-sm text-slate-400">
                               {lesson.durationEstimation} min
                             </Text>
                           </View>
@@ -280,7 +348,7 @@ const Lesson = () => {
                         <View className="items-end">
                           {lesson.conversationScripts.length > 0 && (
                             <>
-                              <Text className="text-xs text-slate-500 mb-1">
+                              <Text className="mb-1 text-xs text-slate-500">
                                 Max Progress
                               </Text>
                               <View className="w-16 h-1.5 bg-slate-200 rounded-full overflow-hidden">
@@ -308,7 +376,7 @@ const Lesson = () => {
                         onPress={() => toggleLesson(lesson.id)}
                         className="flex-row items-center"
                       >
-                        <Text className="text-sm text-slate-600 mr-1">
+                        <Text className="mr-1 text-sm text-slate-600">
                           {expandedLessons[lesson.id] ? "Hide" : "Show"}{" "}
                           conversations
                         </Text>
@@ -342,7 +410,7 @@ const Lesson = () => {
                   {expandedLessons[lesson.id] && (
                     <View className="px-4 pb-4">
                       {lesson.conversationScripts.length > 0 ? (
-                        <View className="border-t border-slate-100 pt-4">
+                        <View className="pt-4 border-t border-slate-100">
                           {conversationPairs.map((pair, pairIndex) => (
                             <View
                               key={pairIndex}
@@ -365,7 +433,7 @@ const Lesson = () => {
                                   >
                                     <View className="flex-row items-center justify-between mb-3">
                                       <View className="flex-row items-center">
-                                        <View className="w-6 h-6 rounded-full bg-indigo-100 items-center justify-center mr-2">
+                                        <View className="items-center justify-center w-6 h-6 mr-2 bg-indigo-100 rounded-full">
                                           <Text className="text-xs font-medium text-indigo-600">
                                             {pairIndex * 2 + index + 1}
                                           </Text>
@@ -412,7 +480,7 @@ const Lesson = () => {
                           ))}
                         </View>
                       ) : (
-                        <Text className="text-sm text-slate-500 italic pt-3 border-t border-slate-100">
+                        <Text className="pt-3 text-sm italic border-t text-slate-500 border-slate-100">
                           No conversations available yet
                         </Text>
                       )}
@@ -422,11 +490,11 @@ const Lesson = () => {
               );
             })
           ) : (
-            <View className="flex-1 items-center justify-center py-8">
-              <View className="w-16 h-16 bg-slate-100 rounded-full items-center justify-center mb-4">
+            <View className="items-center justify-center flex-1 py-8">
+              <View className="items-center justify-center w-16 h-16 mb-4 rounded-full bg-slate-100">
                 <Ionicons name="book-outline" size={32} color="#94A3B8" />
               </View>
-              <Text className="text-lg font-semibold text-slate-800 mb-2">
+              <Text className="mb-2 text-lg font-semibold text-slate-800">
                 No Lessons Available
               </Text>
               <Text className="text-sm text-slate-500 text-center max-w-[240px]">

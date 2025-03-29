@@ -126,7 +126,7 @@ const Profile = () => {
     const fetchProfile = async () => {
       try {
         const response = await getMyProfile();
-        setProfile(response);
+        setProfile(response.data);
 
         // Start animation once data is loaded
         Animated.parallel([
@@ -926,7 +926,7 @@ const Profile = () => {
             >
               <Ionicons name="log-out-outline" size={20} color="#EF4444" />
               <Text className="ml-2 text-base text-red-500 font-JakartaSemiBold">
-                Đăng xuất
+                Log out
               </Text>
             </TouchableOpacity>
           </View>
