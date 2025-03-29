@@ -61,7 +61,7 @@ export const updateProfile = async (profileData: UserData): Promise<ApiResponse>
 export const getMyProfile = async () => {
   try {
     const token = useAuthStore.getState().token;
-    const response: ApiResponse<UserProfile> = await httpRequest.get(
+    const response = await httpRequest.get(
       "/account/getMyAccount",
       {
         headers: {
@@ -69,7 +69,7 @@ export const getMyProfile = async () => {
         },
       }
     );
-    return response?.data;
+    return response?.data.data;
   } catch (error) {
     console.error("Error getting my profile:", error);
     throw error;

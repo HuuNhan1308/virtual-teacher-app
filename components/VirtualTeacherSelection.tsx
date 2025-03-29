@@ -6,7 +6,7 @@ import { getAllTeachers } from "@/services/teacherServices";
 // Define a Teacher type for better type safety
 
 // Define gender-based color schemes
-const colorSchemes = {
+export const colorSchemes = {
   male: {
     primary: 'bg-blue-600',
     secondary: 'bg-indigo-50',
@@ -262,26 +262,26 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
         <View className="flex-row items-center">
           <View className="relative">
             <View className={`w-[50px] h-[50px] rounded-full justify-center items-center mr-3 ${colorScheme.primary}`}>
-              <Text className="text-white text-xl font-bold">
+              <Text className="text-xl font-bold text-white">
                 {item.name.charAt(0)}
               </Text>
             </View>
             {isSelected && (
-              <View className="absolute -top-1 -right-1 bg-green-500 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center">
-                <Text className="text-white text-xs font-bold">✓</Text>
+              <View className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white bg-green-500">
+                <Text className="text-xs font-bold text-white">✓</Text>
               </View>
             )}
           </View>
           <View className="flex-1">
-            <View className="flex-row items-center mb-0.5">
-              <Text className="text-base font-bold mr-2">{item.name}</Text>
+            <View className="mb-0.5 flex-row items-center">
+              <Text className="mr-2 text-base font-bold">{item.name}</Text>
               <View className={`px-2 py-0.5 rounded-full ${item.isMale ? 'bg-blue-100' : 'bg-pink-100'}`}>
                 <Text className={`text-xs ${item.isMale ? 'text-blue-700' : 'text-pink-700'}`}>
                   {item.isMale ? 'Male' : 'Female'}
                 </Text>
               </View>
             </View>
-            <Text className="text-xs text-gray-500 mb-1 italic">
+            <Text className="mb-1 text-xs italic text-gray-500">
               Code: {item.code}
             </Text>
             <Text className="text-xs text-gray-600" numberOfLines={1}>
@@ -295,7 +295,7 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
 
   if (loading) {
     return (
-      <View className="flex-1 justify-center items-center bg-gray-50">
+      <View className="flex-1 items-center justify-center bg-gray-50">
         <Text className="text-xl text-gray-600">Loading teachers...</Text>
       </View>
     );
@@ -305,17 +305,17 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
     <SafeAreaView className="flex-1 bg-gray-50">
       <View className="flex-1">
         <View style={[styles.headerContainer, styles.headerShadow]}>
-          <Text className="text-3xl font-bold text-white text-center mb-2">
+          <Text className="mb-2 text-center text-3xl font-bold text-white">
             Virtual Teacher
           </Text>
-          <Text className="text-white text-center opacity-80">
+          <Text className="text-center text-white opacity-80">
             Select your preferred voice assistant
           </Text>
         </View>
         
         {selectedTeacher && (
           <View style={[styles.fixedSelectedTeacher, styles.selectedCardShadow]}>
-            <View className="flex-row justify-between items-center mb-3">
+            <View className="mb-3 flex-row items-center justify-between">
               <View>
                 <Text className={`text-xs font-semibold mb-0.5 ${getColorScheme(selectedTeacher.isMale).light}`}>
                   SELECTED TEACHER
@@ -342,8 +342,8 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
               </Animated.View>
             </View>
             
-            <View className="bg-gray-50 p-3 rounded-xl mb-3">
-              <Text className="text-sm text-gray-700 leading-relaxed">
+            <View className="mb-3 rounded-xl bg-gray-50 p-3">
+              <Text className="text-sm leading-relaxed text-gray-700">
                 {selectedTeacher.description}
               </Text>
             </View>
@@ -362,8 +362,8 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
           </View>
         )}
         
-        <ScrollView className="flex-1 px-4 mb-24">
-          <Text className="text-lg font-bold text-gray-700 mb-3 px-1">
+        <ScrollView className="mb-24 flex-1 px-4">
+          <Text className="mb-3 px-1 text-lg font-bold text-gray-700">
             Available Teachers ({teachers.length})
           </Text>
           
@@ -391,10 +391,10 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
             activeOpacity={0.8}
             disabled={!selectedTeacher}
           >
-            <Text className="text-white font-bold text-lg mr-2">
+            <Text className="mr-2 text-lg font-bold text-white">
               Continue with {selectedTeacher?.name || 'Selected Teacher'}
             </Text>
-            <Text className="text-white text-xl">→</Text>
+            <Text className="text-xl text-white">→</Text>
           </TouchableOpacity>
         </View>
       </View>
