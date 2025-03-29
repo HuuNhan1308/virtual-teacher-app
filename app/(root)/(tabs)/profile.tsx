@@ -242,7 +242,7 @@ const Profile = () => {
       });
       if (response.statusCode === 200) {
         const updatedProfile = await getMyProfile();
-        setProfile(updatedProfile);
+        setProfile(updatedProfile.data);
         setIsEditing(false);
         setLastEditedProfile(null); // Clear stored edits after saving
         Alert.alert("Success", "Profile updated successfully");
