@@ -1,5 +1,5 @@
 import httpRequest from "@/lib/httpRequest";
-import { Account } from "@/types";
+import { Account, Profile } from "@/types";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
 
@@ -13,7 +13,7 @@ interface ProfileApiRequest {
   virtualTeacherId: string | null;
 }
 
-export const updateProfile = async (account: Account): Promise<ApiResponse> => {
+export const updateProfile = async (profile: Profile): Promise<ApiResponse> => {
   try {
     // Lấy token từ AuthStore
     const token = useAuthStore.getState().token;
@@ -24,13 +24,13 @@ export const updateProfile = async (account: Account): Promise<ApiResponse> => {
     
     // Chuyển đổi từ Account (có profile) sang định dạng API request
     const apiRequest: ProfileApiRequest = {
-      hobbies: account.profile?.hobbies || '',
-      goals: account.profile?.goals || '',
-      isMale: account.profile?.isMale || false,
-      age: account.profile?.age || '',
-      level: account.profile?.level || '',
-      fullName: account.profile?.fullName || '',
-      virtualTeacherId: account.profile?.virtualTeacherId || null,
+      hobbies: profile.hobbies || '',
+      goals: profile.goals || '',
+      isMale: profile.isMale || false,
+      age: profile.age || '',
+      level: profile.level || '',
+      fullName: profile.fullName || '',
+      virtualTeacherId: profile.virtualTeacherId || null,
     };
 
     const response = await httpRequest.put<ApiResponse>(

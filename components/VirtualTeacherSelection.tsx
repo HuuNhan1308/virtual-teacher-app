@@ -1,65 +1,75 @@
-import { View, Text, FlatList, TouchableOpacity, ScrollView, Animated, SafeAreaView, StyleSheet } from "react-native";
+import {
+  View,
+  Text,
+  FlatList,
+  TouchableOpacity,
+  ScrollView,
+  Animated,
+  SafeAreaView,
+  StyleSheet,
+} from "react-native";
 import React, { useEffect, useState, useRef } from "react";
-import { Audio } from 'expo-av';
+import { Audio } from "expo-av";
 import { VirtualTeacher } from "@/types";
 import { getAllTeachers } from "@/services/teacherServices";
+import { Ionicons } from "@expo/vector-icons";
 
 // Define gender-based color schemes
-const colorSchemes = {
+export const colorSchemes = {
   male: {
-    primary: 'bg-blue-600',
-    secondary: 'bg-indigo-50',
-    border: 'border-blue-400',
-    text: 'text-blue-700',
-    light: 'text-blue-500',
-    active: 'bg-blue-600',
-    inactive: 'bg-blue-100',
-    button: 'bg-blue-600',
+    primary: "bg-blue-600",
+    secondary: "bg-indigo-50",
+    border: "border-blue-400",
+    text: "text-blue-700",
+    light: "text-blue-500",
+    active: "bg-blue-600",
+    inactive: "bg-blue-100",
+    button: "bg-blue-600",
   },
   female: {
-    primary: 'bg-pink-500',
-    secondary: 'bg-rose-50',
-    border: 'border-pink-400',
-    text: 'text-pink-700',
-    light: 'text-pink-500',
-    active: 'bg-pink-500',
-    inactive: 'bg-pink-100',
-    button: 'bg-pink-500',
-  }
+    primary: "bg-pink-500",
+    secondary: "bg-rose-50",
+    border: "border-pink-400",
+    text: "text-pink-700",
+    light: "text-pink-500",
+    active: "bg-pink-500",
+    inactive: "bg-pink-100",
+    button: "bg-pink-500",
+  },
 };
 
 // Define shadows using StyleSheet to avoid warnings
 const styles = StyleSheet.create({
   cardShadow: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
     elevation: 3,
   },
   selectedCardShadow: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 5,
   },
   headerShadow: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
     elevation: 6,
   },
   speakerShadow: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 3,
     elevation: 2,
   },
   buttonShadow: {
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -69,17 +79,22 @@ const styles = StyleSheet.create({
     // Empty style object for the animated view
   },
   fixedSelectedTeacher: {
-    backgroundColor: 'white',
+    backgroundColor: "white",
     padding: 16,
     borderRadius: 24,
     marginHorizontal: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#f3f4f6',
+    borderColor: "#f3f4f6",
     zIndex: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    elevation: 3,
   },
   headerContainer: {
-    backgroundColor: '#9333ea', // purple-600
+    backgroundColor: "#3B82F6", // Updated to blue-500 for consistency
     paddingTop: 24,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -90,29 +105,32 @@ const styles = StyleSheet.create({
   teacherCard: {
     marginVertical: 6,
     padding: 12,
-    backgroundColor: 'white',
+    backgroundColor: "white",
     borderRadius: 16,
     borderWidth: 2,
   },
   fixedButton: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 40,
-    left: 0,
-    right: 0,
-    paddingHorizontal: 16,
+    left: 16,
+    right: 16,
     paddingVertical: 12,
   },
   buttonContent: {
-    width: '100%',
+    width: "100%",
     paddingVertical: 16,
     borderRadius: 12,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  }
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 });
 
-const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teacher: VirtualTeacher) => void }) => {
+const VirtualTeacherSelection = ({
+  onSelectTeacher,
+}: {
+  onSelectTeacher: (teacher: VirtualTeacher) => void;
+}) => {
   const [teachers, setTeachers] = useState<VirtualTeacher[]>([]);
   const [selectedTeacher, setSelectedTeacher] = useState<VirtualTeacher | null>(null);
   const [sound, setSound] = useState<Audio.Sound | null>(null);
@@ -120,10 +138,14 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
   const [loading, setLoading] = useState(true);
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
+  // Added animations for consistency with other screens
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(50)).current;
+
   // Start pulse animation for the speaker button when playing
   useEffect(() => {
     let pulseAnimation: Animated.CompositeAnimation;
-    
+
     if (isPlaying) {
       pulseAnimation = Animated.loop(
         Animated.sequence([
@@ -158,11 +180,25 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
         const response = await getAllTeachers();
         const teachersData = response?.results || [];
         setTeachers(teachersData);
-        
+
         // Set the first teacher as selected by default
         if (teachersData.length > 0) {
           setSelectedTeacher(teachersData[0]);
         }
+
+        // Start animation once data is loaded
+        Animated.parallel([
+          Animated.timing(fadeAnim, {
+            toValue: 1,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+          Animated.timing(slideAnim, {
+            toValue: 0,
+            duration: 500,
+            useNativeDriver: true,
+          }),
+        ]).start();
       } catch (error) {
         console.error("Error fetching teachers:", error);
       } finally {
@@ -199,7 +235,7 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
 
   const playSound = async () => {
     if (!selectedTeacher) return;
-    
+
     // Stop current sound if playing
     if (sound && isPlaying) {
       await stopSound();
@@ -212,10 +248,10 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
         { uri: selectedTeacher.sample },
         { shouldPlay: true }
       );
-      
+
       setSound(newSound);
       setIsPlaying(true);
-      
+
       // When sound finishes playing
       newSound.setOnPlaybackStatusUpdate((status) => {
         if (status.isLoaded && status.didJustFinish) {
@@ -244,14 +280,18 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
   const renderTeacherItem = ({ item }: { item: VirtualTeacher }) => {
     const isSelected = selectedTeacher?.id === item.id;
     const colorScheme = getColorScheme(item.isMale);
-    
+
     const cardStyle = [
       styles.teacherCard,
       styles.cardShadow,
-      isSelected ? { borderColor: item.isMale ? '#93c5fd' : '#fbcfe8' } : { borderColor: 'transparent' },
-      isSelected ? { backgroundColor: item.isMale ? '#eef2ff' : '#fdf2f8' } : { backgroundColor: 'white' }
+      isSelected
+        ? { borderColor: item.isMale ? "#93c5fd" : "#fbcfe8" }
+        : { borderColor: "transparent" },
+      isSelected
+        ? { backgroundColor: item.isMale ? "#eef2ff" : "#fdf2f8" }
+        : { backgroundColor: "white" },
     ];
-    
+
     return (
       <TouchableOpacity
         style={cardStyle}
@@ -260,30 +300,45 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
       >
         <View className="flex-row items-center">
           <View className="relative">
-            <View className={`w-[50px] h-[50px] rounded-full justify-center items-center mr-3 ${colorScheme.primary}`}>
-              <Text className="text-white text-xl font-bold">
+            <View
+              className={`w-14 h-14 rounded-full justify-center items-center mr-3 ${colorScheme.primary}`}
+            >
+              <Text className="text-xl font-bold text-white font-JakartaBold">
                 {item.name.charAt(0)}
               </Text>
             </View>
             {isSelected && (
-              <View className="absolute -top-1 -right-1 bg-green-500 w-5 h-5 rounded-full border-2 border-white flex items-center justify-center">
-                <Text className="text-white text-xs font-bold">✓</Text>
+              <View className="absolute flex items-center justify-center w-6 h-6 bg-green-500 border-2 border-white rounded-full -right-1 -top-1">
+                <Ionicons name="checkmark" size={14} color="#FFFFFF" />
               </View>
             )}
           </View>
           <View className="flex-1">
-            <View className="flex-row items-center mb-0.5">
-              <Text className="text-base font-bold mr-2">{item.name}</Text>
-              <View className={`px-2 py-0.5 rounded-full ${item.isMale ? 'bg-blue-100' : 'bg-pink-100'}`}>
-                <Text className={`text-xs ${item.isMale ? 'text-blue-700' : 'text-pink-700'}`}>
-                  {item.isMale ? 'Male' : 'Female'}
+            <View className="mb-0.5 flex-row items-center">
+              <Text className="mr-2 text-base font-bold font-JakartaSemiBold">
+                {item.name}
+              </Text>
+              <View
+                className={`px-2 py-0.5 rounded-full ${
+                  item.isMale ? "bg-blue-100" : "bg-pink-100"
+                }`}
+              >
+                <Text
+                  className={`text-xs font-JakartaMedium ${
+                    item.isMale ? "text-blue-700" : "text-pink-700"
+                  }`}
+                >
+                  {item.isMale ? "Male" : "Female"}
                 </Text>
               </View>
             </View>
-            <Text className="text-xs text-gray-500 mb-1 italic">
+            <Text className="mb-1 text-xs italic text-gray-500 font-JakartaRegular">
               Code: {item.code}
             </Text>
-            <Text className="text-xs text-gray-600" numberOfLines={1}>
+            <Text
+              className="text-xs text-gray-600 font-JakartaRegular"
+              numberOfLines={1}
+            >
               {item.description}
             </Text>
           </View>
@@ -294,108 +349,149 @@ const VirtualTeacherSelection = ({ onSelectTeacher }: { onSelectTeacher: (teache
 
   if (loading) {
     return (
-      <View className="flex-1 justify-center items-center bg-gray-50">
-        <Text className="text-xl text-gray-600">Loading teachers...</Text>
+      <View className="items-center justify-center flex-1 bg-gradient-to-b from-blue-50 to-white">
+        <Text className="text-xl text-gray-600 font-JakartaMedium">
+          Loading teachers...
+        </Text>
       </View>
     );
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-gray-50">
+    <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
       <View className="flex-1">
         <View style={[styles.headerContainer, styles.headerShadow]}>
-          <Text className="text-3xl font-bold text-white text-center mb-2">
+          <TouchableOpacity
+            onPress={() => onSelectTeacher(selectedTeacher as VirtualTeacher)}
+            className="absolute p-2 rounded-full right-4 top-6 bg-white/20"
+          >
+            <Ionicons name="close" size={24} color="#FFFFFF" />
+          </TouchableOpacity>
+          <Text className="mb-2 text-3xl font-bold text-center text-white font-JakartaBold">
             Virtual Teacher
           </Text>
-          <Text className="text-white text-center opacity-80">
+          <Text className="text-center text-white opacity-80 font-JakartaRegular">
             Select your preferred voice assistant
           </Text>
         </View>
-        
+
         {selectedTeacher && (
-          <View style={[styles.fixedSelectedTeacher, styles.selectedCardShadow]}>
-            <View className="flex-row justify-between items-center mb-3">
+          <Animated.View
+            style={[
+              styles.fixedSelectedTeacher,
+              { opacity: fadeAnim, transform: [{ translateY: slideAnim }] },
+            ]}
+          >
+            <View className="flex-row items-center justify-between mb-3">
               <View>
-                <Text className={`text-xs font-semibold mb-0.5 ${getColorScheme(selectedTeacher.isMale).light}`}>
+                <Text
+                  className={`text-xs font-semibold mb-0.5 ${
+                    getColorScheme(selectedTeacher.isMale).light
+                  } font-JakartaSemiBold`}
+                >
                   SELECTED TEACHER
                 </Text>
-                <Text className="text-xl font-bold">
+                <Text className="text-xl font-bold font-JakartaBold">
                   {selectedTeacher.name}
                 </Text>
               </View>
               <Animated.View style={{ transform: [{ scale: pulseAnim }] }}>
-                <TouchableOpacity 
+                <TouchableOpacity
                   className={`w-12 h-12 rounded-full justify-center items-center ${
-                    isPlaying 
-                      ? getColorScheme(selectedTeacher.isMale).active 
+                    isPlaying
+                      ? getColorScheme(selectedTeacher.isMale).active
                       : getColorScheme(selectedTeacher.isMale).inactive
                   }`}
                   style={styles.speakerShadow}
                   onPress={playSound}
                   activeOpacity={0.7}
                 >
-                  <Text className="text-xl">
-                    {isPlaying ? '🔊' : '🔈'}
-                  </Text>
+                  <Ionicons
+                    name={isPlaying ? "volume-high" : "volume-medium"}
+                    size={24}
+                    color="white"
+                  />
                 </TouchableOpacity>
               </Animated.View>
             </View>
-            
-            <View className="bg-gray-50 p-3 rounded-xl mb-3">
-              <Text className="text-sm text-gray-700 leading-relaxed">
+
+            <View className="p-3 mb-3 rounded-xl bg-gray-50">
+              <Text className="text-sm leading-relaxed text-gray-700 font-JakartaRegular">
                 {selectedTeacher.description}
               </Text>
             </View>
-            
+
             <View className="flex-row justify-between">
               <View className="flex-row items-center">
-                <View className={`w-3 h-3 rounded-full mr-2 ${selectedTeacher.isMale ? 'bg-blue-500' : 'bg-pink-500'}`} />
-                <Text className="text-xs text-gray-600">
-                  {selectedTeacher.isMale ? 'Male Voice' : 'Female Voice'}
+                <Ionicons
+                  name={selectedTeacher.isMale ? "male" : "female"}
+                  size={16}
+                  color={selectedTeacher.isMale ? "#3B82F6" : "#EC4899"}
+                  style={{ marginRight: 4 }}
+                />
+                <Text className="text-xs text-gray-600 font-JakartaMedium">
+                  {selectedTeacher.isMale ? "Male Voice" : "Female Voice"}
                 </Text>
               </View>
-              <Text className="text-xs text-gray-400">
+              <Text className="text-xs text-gray-400 font-JakartaRegular">
                 Code: {selectedTeacher.code}
               </Text>
             </View>
-          </View>
+          </Animated.View>
         )}
-        
+
         <ScrollView className="flex-1 px-4 mb-24">
-          <Text className="text-lg font-bold text-gray-700 mb-3 px-1">
-            Available Teachers ({teachers.length})
-          </Text>
-          
-          <FlatList
-            data={teachers}
-            renderItem={renderTeacherItem}
-            keyExtractor={(item) => item.id}
-            contentContainerStyle={{ paddingBottom: 30 }}
-            scrollEnabled={false}
-          />
+          <Animated.View
+            style={{
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }}
+          >
+            <View className="flex-row items-center justify-between">
+              <Text className="px-1 mb-3 text-lg font-bold text-gray-700 font-JakartaSemiBold">
+                Available Teachers ({teachers.length})
+              </Text>
+              <View className="px-2 py-1 bg-blue-100 rounded-full">
+                <Text className="text-xs text-blue-700 font-JakartaMedium">
+                  Tap to select
+                </Text>
+              </View>
+            </View>
+
+            <FlatList
+              data={teachers}
+              renderItem={renderTeacherItem}
+              keyExtractor={(item) => item.id}
+              contentContainerStyle={{ paddingBottom: 30 }}
+              scrollEnabled={false}
+            />
+          </Animated.View>
         </ScrollView>
-        
+
         {/* Fixed button at the bottom */}
-        <View style={styles.fixedButton}>
+        <Animated.View style={[styles.fixedButton, { opacity: fadeAnim }]}>
           <TouchableOpacity
             style={[
               styles.buttonContent,
               styles.buttonShadow,
-              { backgroundColor: selectedTeacher 
-                ? (selectedTeacher.isMale ? '#2563eb' : '#ec4899') 
-                : '#9ca3af' 
-              }
+              {
+                backgroundColor: selectedTeacher
+                  ? selectedTeacher.isMale
+                    ? "#2563eb"
+                    : "#ec4899"
+                  : "#9ca3af",
+              },
             ]}
             onPress={handleConfirmSelection}
             activeOpacity={0.8}
             disabled={!selectedTeacher}
           >
-            <Text className="text-white font-bold text-lg mr-2">
-              Continue with {selectedTeacher?.name || 'Selected Teacher'}
+            <Text className="mr-2 text-lg font-bold text-white font-JakartaSemiBold">
+              Continue with {selectedTeacher?.name || "Selected Teacher"}
             </Text>
-            <Text className="text-white text-xl">→</Text>
+            <Ionicons name="arrow-forward" size={22} color="white" />
           </TouchableOpacity>
-        </View>
+        </Animated.View>
       </View>
     </SafeAreaView>
   );
