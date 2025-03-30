@@ -13,11 +13,15 @@ import {
   Modal,
   ActivityIndicator,
   Animated,
+  Platform,
 } from "react-native";
 import React, { useRef } from "react";
 import useAuthStore from "@/store/AuthStore";
 import { router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { getHobbies, getGoals } from "@/services/settingServices";
 import { BlurView } from "expo-blur";
@@ -121,6 +125,11 @@ const Profile = () => {
       },
     ]);
   };
+
+  const insets = useSafeAreaInsets();
+
+  // Calculate bottom padding to avoid content being hidden under the tab bar
+  const tabBarHeight = Platform.OS === "ios" ? 50 + (insets.bottom || 12) : 60;
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -440,7 +449,7 @@ const Profile = () => {
         <ScrollView
           className="flex-1"
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: 100 }}
+          contentContainerStyle={{ paddingBottom: tabBarHeight + 80 }}
         >
           <Animated.View
             style={{
@@ -918,7 +927,13 @@ const Profile = () => {
         </ScrollView>
 
         {!isEditing && (
-          <View className="absolute bottom-0 left-0 right-0 z-[200] px-5 bg-white pb-[80px] pt-4 border-t border-gray-100">
+          <View
+            className="absolute left-0 right-0 z-[200] px-5 bg-white pt-4 border-t border-gray-100"
+            style={{
+              bottom: tabBarHeight,
+              paddingBottom: 16,
+            }}
+          >
             <TouchableOpacity
               onPress={handleLogout}
               className="flex-row items-center justify-center px-6 py-4 bg-red-500 rounded-xl"

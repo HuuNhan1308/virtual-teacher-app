@@ -15,7 +15,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { getMyProfile } from "@/services/userServices";
 import { UserProfile } from "@/types";
-import useAuthStore from "@/store/AuthStore";
 
 const Home = () => {
   const [profile, setProfile] = useState<UserProfile | null>(null);

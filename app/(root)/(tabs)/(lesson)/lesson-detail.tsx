@@ -5,10 +5,14 @@ import {
   TouchableOpacity,
   Dimensions,
   Animated,
+  Platform,
 } from "react-native";
 import React, { useRef, useEffect } from "react";
 import { useLocalSearchParams, router } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { BlurView } from "expo-blur";
 
@@ -16,6 +20,10 @@ const LessonDetail = () => {
   const { data } = useLocalSearchParams();
   const lesson = JSON.parse(data as string)[0];
   const screenWidth = Dimensions.get("window").width;
+  const insets = useSafeAreaInsets();
+
+  // Calculate bottom padding to avoid content being hidden under the tab bar
+  const tabBarHeight = Platform.OS === "ios" ? 50 + (insets.bottom || 12) : 60;
 
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
@@ -81,7 +89,7 @@ const LessonDetail = () => {
             {lesson.title}
           </Text>
 
-          <View className="flex-row flex-wrap items-center mb-4">
+          <View className="flex-row flex-wrap items-center">
             <View className="px-3 py-1.5 mb-2 mr-2 rounded-full bg-white">
               <Text className="text-sm font-medium text-black font-JakartaMedium">
                 Level {lesson.level}
@@ -170,7 +178,7 @@ const LessonDetail = () => {
       <ScrollView
         className="flex-1"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: 30 }}
+        contentContainerStyle={{ paddingBottom: tabBarHeight + 20 }}
       >
         {/* Learning Objectives Section */}
         <Animated.View
