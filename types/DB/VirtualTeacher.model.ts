@@ -1,11 +1,9 @@
-export interface VirtualTeacher {
+import { BaseModel } from "./BaseModel.model";
+export interface VirtualTeacher extends BaseModel {
   id: string;
   name: string;
   code: string;
   description: string;
   isMale: boolean;
   sample: string;
-  createdAt?: Date;
-  updateAt?: Date;
-  deleteAt?: Date;
 } 

@@ -9,7 +9,7 @@ import {
 import React, { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getMyRoadmap, getRoadmapByLevel } from "@/services/lessonPlanService";
-import { LessonPlan } from "@/types/LessonPlan.model";
+import { LessonPlan } from "@/types/DB/LessonPlan.model";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import {
   ScrollView,
@@ -17,7 +17,7 @@ import {
 } from "react-native-gesture-handler";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { getMyProfile } from "@/services/userServices";
+import { getMyAccount } from "@/services/userServices";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const LEVELS = [
@@ -58,7 +58,7 @@ const Lesson = () => {
   const getUserProfile = async () => {
     try {
       setIsProfileLoading(true);
-      const response = await getMyProfile();
+      const response = await getMyAccount();
       const data = response?.data;
       if (data) {
         setUserMaxLevel(data?.profile?.level || "A1");

@@ -1,4 +1,4 @@
-import { EvaluationMessage, Message } from '@/types';
+import { EvaluationMessage, Message, AudioProcessingResult } from '@/types';
 import { ApiResponse } from '@/types/ApiResponse.model';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
@@ -108,24 +108,42 @@ export const transcribeAudio = async (audioUri: string, apiKey: string) => {
   }
 };
 
-export const textToSpeech = async (text: string, voice: string = "alloy") => {
+export const textToSpeech = async (text: string, voice: string = "alloy", name: string) => {
   try {
     if (!text) {
       throw new Error("No text provided");
     }
     
     const response = await httpRequest.post<ApiResponse<{
-      lipSyncUrl: string;
-      audioUrl: string;
-      filename: string;
+      parts: AudioProcessingResult[],
+      totalParts: number
     }>>('/textToSpeech/generate', {
       text,
-      voice
+      voice,
+      name
     });
     
     return response.data.data;
   } catch (error) {
     console.error("Error in text-to-speech conversion:", error);
+    throw error;
+  }
+};
+
+export const getTextToSpeechUrls = async (name: string) => {
+  try {
+    if (!name) {
+      throw new Error("No name provided");
+    }
+    
+    const response = await httpRequest.get<ApiResponse<{
+      audioUrls: string[];
+      lipSyncUrls: string[];
+    }>>(`/textToSpeech/urls/${name}`);
+    
+    return response.data.data;
+  } catch (error) {
+    console.error("Error fetching text-to-speech URLs:", error);
     throw error;
   }
 };

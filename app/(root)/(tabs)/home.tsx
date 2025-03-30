@@ -13,11 +13,11 @@ import React from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { getMyProfile } from "@/services/userServices";
-import { UserProfile } from "@/types";
+import { getMyAccount } from "@/services/userServices";
+import { Account } from "@/types";
 
 const Home = () => {
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,8 +36,8 @@ const Home = () => {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await getMyProfile();
-        setProfile(response.data);
+        const response = await getMyAccount();
+        setAccount(response.data);
 
         // Start animation once data is loaded
         Animated.parallel([
@@ -74,7 +74,7 @@ const Home = () => {
     );
   }
 
-  if (error || !profile) {
+  if (error || !account) {
     return (
       <View className="items-center justify-center flex-1 bg-gradient-to-b from-blue-50 to-white">
         <Ionicons name="alert-circle-outline" size={60} color="#EF4444" />
@@ -104,7 +104,7 @@ const Home = () => {
                 {getGreeting()}
               </Text>
               <Text className="mt-1 text-2xl text-gray-800 font-JakartaBold">
-                {profile.profile.fullName}
+                {account.profile?.fullName}
               </Text>
             </View>
 
@@ -148,7 +148,7 @@ const Home = () => {
             {/* Virtual Teacher Card with gender-based styling */}
             <View
               className={`p-4 border rounded-xl ${
-                profile.profile.virtualTeacher.isMale
+                account.profile?.virtualTeacher?.isMale
                   ? "border-blue-200 bg-blue-50"
                   : "border-pink-200 bg-pink-50"
               }`}
@@ -156,18 +156,18 @@ const Home = () => {
               <View className="flex-row items-center mb-3">
                 <View
                   className={`items-center justify-center w-14 h-14 mr-3 rounded-full border-2 ${
-                    profile.profile.virtualTeacher.isMale
+                    account.profile?.virtualTeacher?.isMale
                       ? "bg-blue-100 border-blue-300"
                       : "bg-pink-100 border-pink-300"
                   }`}
                 >
                   <Ionicons
                     name={
-                      profile.profile.virtualTeacher.isMale ? "male" : "female"
+                      account.profile?.virtualTeacher?.isMale ? "male" : "female"
                     }
                     size={28}
                     color={
-                      profile.profile.virtualTeacher.isMale
+                      account.profile?.virtualTeacher?.isMale
                         ? "#3B82F6"
                         : "#EC4899"
                     }
@@ -175,23 +175,23 @@ const Home = () => {
                 </View>
                 <View>
                   <Text className="text-lg font-bold text-gray-800">
-                    {profile.profile.virtualTeacher.name}
+                    {account.profile?.virtualTeacher?.name}
                   </Text>
                   <View
                     className={`px-2 py-1 rounded-full w-fit ${
-                      profile.profile.virtualTeacher.isMale
+                      account.profile?.virtualTeacher?.isMale
                         ? "bg-blue-100"
                         : "bg-pink-100"
                     }`}
                   >
                     <Text
                       className={`text-xs font-medium ${
-                        profile.profile.virtualTeacher.isMale
+                        account.profile?.virtualTeacher?.isMale
                           ? "text-blue-600"
                           : "text-pink-600"
                       }`}
                     >
-                      {profile.profile.virtualTeacher.code}
+                      {account.profile?.virtualTeacher?.code}
                     </Text>
                   </View>
                 </View>
@@ -200,7 +200,7 @@ const Home = () => {
               <TouchableOpacity
                 onPress={() => router.push("/(chat)")}
                 className={`flex-row items-center justify-center py-3 mt-2 rounded-xl ${
-                  profile.profile.virtualTeacher.isMale
+                  account.profile?.virtualTeacher?.isMale
                     ? "bg-blue-500"
                     : "bg-pink-500"
                 }`}
@@ -241,7 +241,7 @@ const Home = () => {
                 </Text>
                 <View className="px-3 py-1 bg-green-100 rounded-full">
                   <Text className="text-sm font-medium text-green-700">
-                    {profile.profile.level}
+                    {account.profile?.level}
                   </Text>
                 </View>
               </View>
@@ -388,7 +388,7 @@ const Home = () => {
                 Your Hobbies
               </Text>
               <View className="flex-row flex-wrap">
-                {profile.profile.hobbies.split(", ").map((hobby, index) => (
+                {account.profile?.hobbies?.split(", ").map((hobby, index) => (
                   <TouchableOpacity
                     key={index}
                     className="px-3 py-2 m-1 border border-green-100 rounded-lg bg-green-50"
@@ -406,7 +406,7 @@ const Home = () => {
                 Your Goals
               </Text>
               <View className="flex-row flex-wrap">
-                {profile.profile.goals.split(", ").map((goal, index) => (
+                {account.profile?.goals?.split(", ").map((goal, index) => (
                   <TouchableOpacity
                     key={index}
                     className="px-3 py-2 m-1 border border-blue-100 rounded-lg bg-blue-50"

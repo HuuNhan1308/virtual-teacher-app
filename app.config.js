@@ -29,9 +29,6 @@ module.exports = () => ({
     "plugins": [
       [
         "expo-router",
-        {
-          "origin": "http://192.168.100.210:8081"
-        }
       ],
       [
         "expo-splash-screen",
@@ -56,7 +53,7 @@ module.exports = () => ({
     "jsEngine": "hermes",
     "extra": {
       "router": {
-        "origin": "http://192.168.21.110:8081"
+        "origin": "http://192.168.21.111:8081"
       },
       "eas": {
         "projectId": "120c2138-5441-47e1-839f-603a9fcaea48"

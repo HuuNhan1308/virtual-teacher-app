@@ -17,7 +17,6 @@ export type Message = {
   progress?: number;
   rawContent?: string;
 
-  audioSegments?: AudioSegment[];
   audioSegmentsLoaded?: boolean;
 };
 
@@ -30,4 +29,11 @@ export type OpenAIResponse = {
 export interface EvaluationMessage {
   isUser: boolean;
   text: string;
+}
+
+export interface AudioProcessingResult {
+  lipSyncUrl: string;
+  audioUrl: string;
+  filename: string;
+  part: number;
 }

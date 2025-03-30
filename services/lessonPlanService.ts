@@ -1,6 +1,6 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
-import { LessonPlan } from "@/types/LessonPlan.model";
+import { LessonPlan } from "@/types/DB/LessonPlan.model";
 import useAuthStore from "@/store/AuthStore";
 
 export const getMyRoadmap = async () => {

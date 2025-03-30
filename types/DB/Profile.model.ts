@@ -1,6 +1,6 @@
 import { VirtualTeacher } from "./VirtualTeacher.model";
-
-export interface Profile {
+import { BaseModel } from "./BaseModel.model";
+export interface Profile extends BaseModel {
   id?: string;
   accountId?: string;
   virtualTeacherId?: string;
@@ -10,9 +10,6 @@ export interface Profile {
   level?: string;
   hobbies?: string;
   goals?: string;
-  createAt?: Date;
-  updateAt?: Date;
-  deleteAt?: Date;
-
+  
   virtualTeacher?: VirtualTeacher;
 }

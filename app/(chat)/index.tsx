@@ -1,9 +1,5 @@
-import { Canvas } from "@react-three/fiber/native";
-import { LogBox } from 'react-native';
-import React, { Suspense, useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
-import Avatar from "@/components/Avatar";
-import { Environment } from "@react-three/drei/native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
@@ -13,18 +9,18 @@ import useLocalUserStore from "@/store/LocalUserStore";
 import Message from "@/components/Message";
 import { useRouter } from 'expo-router';
 import { EvaluationMessage } from '@/types';
-
-// Ignore specific THREE.js related warnings
-LogBox.ignoreLogs([
-  "THREE.WebGLProgram: Program Info Log:",
-  "THREE.PropertyBinding: No target node found for track:",
-  "material.dispersion",
-]);
+import { WebView } from 'react-native-webview';
+import { backendConfig } from "@/config/config";
 
 export default function Chat() {
   const router = useRouter();
+
+
+  const [inputMessage, setInputMessage] = useState("");
+  const scrollViewRef = useRef<ScrollView>(null);
+  // State để kiểm soát việc hiển thị message area
+  const [showMessageArea, setShowMessageArea] = useState(false);
   
-  // Sử dụng các custom hooks
   const { 
     messages, 
     isLoading, 
@@ -34,11 +30,6 @@ export default function Chat() {
     isLessonCompleted,
     isLoadingPrompt
   } = useChat();
-
-  // Move input state to component level
-  const [inputMessage, setInputMessage] = useState("");
-  // Move scrollViewRef to component level
-  const scrollViewRef = useRef<ScrollView>(null);
 
   const {
     englishLevel,
@@ -57,12 +48,9 @@ export default function Chat() {
     currentPlayingId,
     playMessageAudio,
     stopPlayback,
-    audioStatus,
-    lipsyncData
   } = useTextToSpeech();
 
-  // State để kiểm soát việc hiển thị message area
-  const [showMessageArea, setShowMessageArea] = useState(false);
+
   
   // Scroll to bottom whenever messages change
   useEffect(() => {
@@ -73,16 +61,16 @@ export default function Chat() {
     }
   }, [messages]);
   
-  useEffect(() => {
-    // Chỉ phát khi loading hoàn tất và chưa phát trước đó
-    if (!isLoadingPrompt && messages.length > 0) {
-      const openingMessage = messages[0];
-      // Đảm bảo tin nhắn đầu tiên là từ hệ thống (không phải từ user)
-      if (!openingMessage.isUser) {
-        playMessageAudio(openingMessage);
-      }
-    }
-  }, [isLoadingPrompt]);
+  // useEffect(() => {
+  //   // Chỉ phát khi loading hoàn tất và chưa phát trước đó
+  //   if (!isLoadingPrompt && messages.length > 0) {
+  //     const openingMessage = messages[0];
+  //     // Đảm bảo tin nhắn đầu tiên là từ hệ thống (không phải từ user)
+  //     if (!openingMessage.isUser) {
+  //       playMessageAudio(openingMessage);
+  //     }
+  //   }
+  // }, [isLoadingPrompt]);
 
   // Tự động mở rộng message area khi bài học hoàn thành
   useEffect(() => {
@@ -162,42 +150,18 @@ export default function Chat() {
             </Text>
           </View>
         ) : (
-          <Canvas 
-            camera={{ 
-              position: [0, 0, 1.8],
-              fov: 25
-            }} 
-            onCreated={(state) => {
-              state.gl.localClippingEnabled = true;
-              
-              const _gl = state.gl.getContext();
-              const pixelStorei = _gl.pixelStorei.bind(_gl);
-              _gl.pixelStorei = function (...args) {
-                const [parameter] = args;
-                switch (parameter) {
-                  case _gl.UNPACK_FLIP_Y_WEBGL:
-                    return pixelStorei(...args);
-                }
-              };
-            }}
-          >
-            <color attach="background" args={["#FFFFFF"]} />
-            
-            <Suspense fallback={null}>
-              <Environment
-                preset="sunset"
-                background
-                blur={0.8}
-              />
-              <ambientLight intensity={1.2} />
-            
-              <Avatar 
-                position={[0, -1.6, 0]}
-                lipsyncData={lipsyncData}
-                audioStatus={audioStatus}
-              />
-            </Suspense>
-          </Canvas>
+          <WebView
+            source={{ uri: backendConfig.threeDModelUrl }}
+            className="flex-1"
+            allowsInlineMediaPlayback={true}
+            mediaPlaybackRequiresUserAction={false}
+            startInLoadingState={true}
+            renderLoading={() => (
+              <View className="flex-1 justify-center items-center">
+                <ActivityIndicator size="large" color="#4F46E5" />
+              </View>
+            )}
+          />
         )}
       </View>
 

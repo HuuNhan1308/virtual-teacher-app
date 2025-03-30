@@ -1,13 +1,10 @@
 import { Profile } from "./Profile.model";
-export interface Account {
+import { BaseModel } from "./BaseModel.model";
+export interface Account extends BaseModel {
   id?: string;
   username?: string;
   password?: string;
   role?: string;
   email?: string;
-  createAt?: Date;
-  updateAt?: Date;
-  deleteAt?: Date;
-  
   profile?: Profile;
 }
