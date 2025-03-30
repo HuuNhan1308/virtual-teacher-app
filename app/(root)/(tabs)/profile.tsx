@@ -265,16 +265,7 @@ const Profile = () => {
   };
 
   const handleCancel = () => {
-    // Completely discard all changes when canceling
-    setEditedProfile(null);
-    setLastEditedProfile(null);
-
-    // Reset all selection states
-    setSelectedHobbies([]);
-    setSelectedGoals([]);
-    setIsEditing(false);
-
-    // Show confirmation if there are changes
+    // Check if there are changes
     if (editedProfile) {
       Alert.alert(
         "Discard Changes",
@@ -288,6 +279,7 @@ const Profile = () => {
             text: "Discard",
             style: "destructive",
             onPress: () => {
+              // Only discard changes after user confirms
               setEditedProfile(null);
               setLastEditedProfile(null);
               setSelectedHobbies([]);
@@ -298,6 +290,7 @@ const Profile = () => {
         ]
       );
     } else {
+      // If no changes, just exit edit mode
       setIsEditing(false);
     }
   };

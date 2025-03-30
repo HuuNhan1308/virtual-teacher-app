@@ -320,7 +320,6 @@ const Home = () => {
                   <TouchableOpacity
                     key={index}
                     className="flex-row items-center p-4 border border-gray-100 rounded-xl bg-gray-50"
-                    onPress={() => router.push("/(chat)")}
                   >
                     <View
                       className={`w-10 h-10 items-center justify-center rounded-full mr-3 ${
@@ -392,7 +391,6 @@ const Home = () => {
                 {profile.profile.hobbies.split(", ").map((hobby, index) => (
                   <TouchableOpacity
                     key={index}
-                    onPress={() => router.push("/(chat)")}
                     className="px-3 py-2 m-1 border border-green-100 rounded-lg bg-green-50"
                   >
                     <Text className="text-base font-medium text-green-700">
@@ -411,7 +409,6 @@ const Home = () => {
                 {profile.profile.goals.split(", ").map((goal, index) => (
                   <TouchableOpacity
                     key={index}
-                    onPress={() => router.push("/(chat)")}
                     className="px-3 py-2 m-1 border border-blue-100 rounded-lg bg-blue-50"
                   >
                     <Text className="text-base font-medium text-blue-700">
