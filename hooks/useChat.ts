@@ -106,19 +106,19 @@ export default function useChat() {
       text: "Excellent, Nhung! That's a great way to express your thoughts. Now, let's wrap up our conversation. How would you say goodbye to someone you enjoyed talking to? What do you usually say?",
       translation: "Tuyệt vời, Nhung! Đó là một cách tuyệt vời để diễn đạt suy nghĩ của bạn. Bây giờ, hãy kết thúc cuộc trò chuyện của chúng ta. Bạn sẽ nói lời tạm biệt với ai đó mà bạn thích nói chuyện như thế nào? Bạn thường nói gì?"
     },
-    // {
-    //   id: 1742130569140, 
-    //   isUser: true, 
-    //   text: "See you later, have a nice day!"
-    // },
-    // {
-    //   id: 1742130571421, 
-    //   isUser: false, 
-    //   progress: 100, 
-    //   rawContent: "{\"answer\": \"Perfect! That's a lovely way to say goodbye. Thank you for sharing, Nhung! It was nice to talk with you today. Goodbye, and I hope to meet you again soon!\", \"progress\": 100, \"translation\": \"Hoàn hảo! Đó là một cách tuyệt vời để tạm biệt. Cảm ơn bạn đã chia sẻ, Nhung! Thật vui khi nói chuyện với bạn hôm nay. Tạm biệt, và tôi hy vọng sẽ gặp bạn lại sớm!\"}",
-    //   text: "Perfect! That's a lovely way to say goodbye. Thank you for sharing, Nhung! It was nice to talk with you today. Goodbye, and I hope to meet you again soon!",
-    //   translation: "Hoàn hảo! Đó là một cách tuyệt vời để tạm biệt. Cảm ơn bạn đã chia sẻ, Nhung! Thật vui khi nói chuyện với bạn hôm nay. Tạm biệt, và tôi hy vọng sẽ gặp bạn lại sớm!"
-    // }
+    {
+      id: 1742130569140, 
+      isUser: true, 
+      text: "See you later, have a nice day!"
+    },
+    {
+      id: 1742130571421, 
+      isUser: false, 
+      progress: 100, 
+      rawContent: "{\"answer\": \"Perfect! That's a lovely way to say goodbye. Thank you for sharing, Nhung! It was nice to talk with you today. Goodbye, and I hope to meet you again soon!\", \"progress\": 100, \"translation\": \"Hoàn hảo! Đó là một cách tuyệt vời để tạm biệt. Cảm ơn bạn đã chia sẻ, Nhung! Thật vui khi nói chuyện với bạn hôm nay. Tạm biệt, và tôi hy vọng sẽ gặp bạn lại sớm!\"}",
+      text: "Perfect! That's a lovely way to say goodbye. Thank you for sharing, Nhung! It was nice to talk with you today. Goodbye, and I hope to meet you again soon!",
+      translation: "Hoàn hảo! Đó là một cách tuyệt vời để tạm biệt. Cảm ơn bạn đã chia sẻ, Nhung! Thật vui khi nói chuyện với bạn hôm nay. Tạm biệt, và tôi hy vọng sẽ gặp bạn lại sớm!"
+    }
   ]);
   const [isLoading, setIsLoading] = useState(false);
   const [showTextInput, setShowTextInput] = useState(false);
@@ -127,14 +127,6 @@ export default function useChat() {
   const [isLessonCompleted, setIsLessonCompleted] = useState(false);
   
   const { playMessageAudio } = useTextToSpeech();
-
-  // Log all messages when the lesson is completed
-  useEffect(() => {
-    const lastAIMessage = [...messages].reverse().find(msg => !msg.isUser);
-    if (lastAIMessage && typeof lastAIMessage.progress === 'number' && lastAIMessage.progress >= 100) {
-      console.log("All messages:", messages);
-    }
-  }, [messages]);
   
   // Fetch entrance conversation prompt when component mounts
   useEffect(() => {

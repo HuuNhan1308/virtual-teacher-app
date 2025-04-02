@@ -6,16 +6,15 @@ import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
 import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
 import useLocalUserStore from "@/store/LocalUserStore";
-import Message from "@/components/Message";
-import { useRouter } from 'expo-router';
+import { Message } from "@/components";
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EvaluationMessage } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
 
 export default function Chat() {
   const router = useRouter();
-
-
+  const {id} = useLocalSearchParams();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   // State để kiểm soát việc hiển thị message area
@@ -54,6 +53,7 @@ export default function Chat() {
   
   // Scroll to bottom whenever messages change
   useEffect(() => {
+    console.log('id', id);
     if (scrollViewRef.current) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -74,6 +74,8 @@ export default function Chat() {
 
   // Tự động mở rộng message area khi bài học hoàn thành
   useEffect(() => {
+    const account = useLocalUserStore.getState().getAccount();
+
     if (isLessonCompleted) {
       setShowMessageArea(true);
     }
@@ -150,18 +152,19 @@ export default function Chat() {
             </Text>
           </View>
         ) : (
-          <WebView
-            source={{ uri: backendConfig.threeDModelUrl }}
-            className="flex-1"
-            allowsInlineMediaPlayback={true}
-            mediaPlaybackRequiresUserAction={false}
-            startInLoadingState={true}
-            renderLoading={() => (
-              <View className="flex-1 justify-center items-center">
-                <ActivityIndicator size="large" color="#4F46E5" />
-              </View>
-            )}
-          />
+          <View className="flex-1 w-full h-full">
+            <WebView
+              source={{ uri: backendConfig.threeDModelUrl }}
+              allowsInlineMediaPlayback={true}
+              mediaPlaybackRequiresUserAction={false}
+              startInLoadingState={true}
+              renderLoading={() => (
+                <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
+                  <ActivityIndicator size="large" color="#4F46E5" />
+                </View>
+              )}
+            />
+          </View>
         )}
       </View>
 

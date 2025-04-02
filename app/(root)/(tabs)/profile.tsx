@@ -25,7 +25,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { getHobbies, getGoals } from "@/services/settingServices";
 import { BlurView } from "expo-blur";
-import VirtualTeacherSelection from "@/components/VirtualTeacherSelection";
+import { VirtualTeacherSelection } from "@/components";
 
 const Profile = () => {
   const { logout } = useAuthStore();

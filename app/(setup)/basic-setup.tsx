@@ -10,9 +10,11 @@ import {
 import React, { useRef, useState, useCallback } from "react";
 import Swiper from "react-native-swiper";
 import { router, useFocusEffect } from "expo-router";
-import GenderSelection from "@/components/GenderSelection";
-import AgeGroupSelection from "@/components/AgeGroupSelection";
-import NameInput from "@/components/NameInput";
+import {
+  GenderSelection,
+  AgeGroupSelection,
+  NameInput
+} from "@/components";
 import useLocalUserStore from "@/store/LocalUserStore";
 
 const BasicSetup = () => {

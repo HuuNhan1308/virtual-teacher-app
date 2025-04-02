@@ -3,22 +3,7 @@ import { ApiResponse } from "@/types/ApiResponse.model";
 import { LessonPlan } from "@/types/DB/LessonPlan.model";
 import useAuthStore from "@/store/AuthStore";
 
-export const getMyRoadmap = async () => {
-  const { token } = useAuthStore.getState();
-  try {
-    const response = (await httpRequest.get("/lesson/getMyRoadmap", {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    })) as ApiResponse<LessonPlan[]>;
-    return response;
-  } catch (error) {
-    console.error("Error getting my roadmap:", error);
-    throw new Error("Failed to get my roadmap");
-  }
-};
-
-export const getRoadmapByLevel = async (level: string) => {
+export const getRoadmapByLevel = async (level: string): Promise<ApiResponse<LessonPlan[]>> => {
   const { token } = useAuthStore.getState();
   try {
     const response = (await httpRequest.get(
@@ -29,6 +14,7 @@ export const getRoadmapByLevel = async (level: string) => {
         },
       }
     )) as ApiResponse<LessonPlan[]>;
+
     return response;
   } catch (error) {
     console.error("Error getting roadmap by level:", error);

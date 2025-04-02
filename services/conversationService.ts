@@ -1,12 +1,20 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
-
-export const createConversation = async (lessonPlanId: string) => {
+import useAuthStore from "@/store/AuthStore";
+export const createConversation = async (lessonPlanId: string): Promise<string> => {
   try {
-    const response = (await httpRequest.post(`/conversation/create`, {
+    const token = useAuthStore.getState().token;
+    const response = await httpRequest.post(`/conversation/createConversation`, {
       lessonPlanId,
-    })) as ApiResponse<any>;
-    return response.data;
+    },
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  ) as ApiResponse<any>;
+
+    return response.data.id;
   } catch (error) {
     console.error("Error creating conversation:", error);
     throw new Error("Failed to create conversation");

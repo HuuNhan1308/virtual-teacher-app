@@ -206,11 +206,7 @@ Please respond in JSON format with the following structure:
     console.log('English level evaluation:', content);
 
     try {
-      // return JSON.parse(content);
-      return {
-        level: "A1",
-        rationale: "Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.Could not determine level due to parsing error.aaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-      };
+      return JSON.parse(content);
     } catch (error) {
       console.error('Error parsing evaluation response:', error);
       return {

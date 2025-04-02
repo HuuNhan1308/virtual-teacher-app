@@ -8,10 +8,12 @@ import {
 import React, { useRef, useState, useCallback } from "react";
 import Swiper from "react-native-swiper";
 import { router, useFocusEffect } from "expo-router";
-import InterestSelection from "@/components/InterestSelection";
-import GoalSelection from "@/components/GoalSelection";
+import {
+  InterestSelection,
+  GoalSelection,
+  VirtualTeacherSelection
+} from "@/components";
 import useLocalUserStore from "@/store/LocalUserStore";
-import VirtualTeacherSelection from "@/components/VirtualTeacherSelection";
 import { VirtualTeacher } from '@/types/DB/VirtualTeacher.model';
 
 const PersonaSetup = () => {
@@ -85,7 +87,12 @@ const PersonaSetup = () => {
           onSelectTeacher={(teacher: VirtualTeacher) => {
             setVirtualTeacher(teacher);
             logAccountData(); // Log account data after setting teacher
-            router.push("/(chat)");
+            router.push({
+              pathname: "/(chat)",
+              params: {
+                id: "entrance test"
+              }
+            });
           }}
         />
       </Swiper>

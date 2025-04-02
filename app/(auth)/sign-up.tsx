@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -30,7 +30,7 @@ export default function SignUp() {
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   // Start animations when component mounts
-  React.useEffect(() => {
+  useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -140,7 +140,7 @@ export default function SignUp() {
                 username: formData.username,
                 email: formData.email
               });
-              
+
               // Save token to storage using authenticate
               await authenticate(loginResponse.data);
 
@@ -148,21 +148,25 @@ export default function SignUp() {
               try {
                 // Lấy userData từ LocalUserStore
                 const account = useLocalUserStore.getState().getAccount();
-                
+
+                console.log("account", account);
+
                 // Gọi API cập nhật thông tin người dùng
-                const profileResponse = await updateProfile(account);
-                
-                // Kiểm tra kết quả từ API
-                if (profileResponse.statusCode === 200) {
-                  console.log(
-                    "Profile updated successfully after signup:",
-                    profileResponse.message
-                  );
-                } else {
-                  console.warn(
-                    "Profile update API returned non-200 status:",
-                    profileResponse
-                  );
+                if (account.profile) {
+                  const profileResponse = await updateProfile(account.profile);
+
+                  // Kiểm tra kết quả từ API
+                  if (profileResponse.statusCode === 200) {
+                    console.log(
+                      "Profile updated successfully after signup:",
+                      profileResponse.message
+                    );
+                  } else {
+                    console.warn(
+                      "Profile update API returned non-200 status:",
+                      profileResponse
+                    );
+                  }
                 }
 
               } catch (profileError) {
@@ -214,6 +218,7 @@ export default function SignUp() {
           keyboardShouldPersistTaps="handled"
         >
           <View className="flex-1 px-6 py-8">
+            {/* Header */}
             <Animated.View
               style={{
                 opacity: fadeAnim,
@@ -232,6 +237,7 @@ export default function SignUp() {
               </Text>
             </Animated.View>
 
+            {/* Form */}
             <Animated.View
               style={{
                 opacity: fadeAnim,
@@ -240,17 +246,17 @@ export default function SignUp() {
               className="p-5 mb-6 bg-white border border-gray-100 shadow-sm rounded-2xl"
             >
               <View className="space-y-5">
+                {/* Email */}
                 <View className="mb-2">
                   <Text className="mb-2 text-base text-gray-700 font-JakartaSemiBold">
                     Email
                   </Text>
                   <View
                     className={`flex-row items-center border-2 rounded-xl px-3 
-                    ${
-                      errors.email
+                    ${errors.email
                         ? "border-red-300 bg-red-50"
                         : "border-gray-200 bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Ionicons
                       name="mail-outline"
@@ -276,17 +282,17 @@ export default function SignUp() {
                   ) : null}
                 </View>
 
+                {/* Username */}
                 <View className="mb-2">
                   <Text className="mb-2 text-base text-gray-700 font-JakartaSemiBold">
                     Username
                   </Text>
                   <View
                     className={`flex-row items-center border-2 rounded-xl px-3 
-                    ${
-                      errors.username
+                    ${errors.username
                         ? "border-red-300 bg-red-50"
                         : "border-gray-200 bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Ionicons
                       name="person-outline"
@@ -311,17 +317,17 @@ export default function SignUp() {
                   ) : null}
                 </View>
 
+                {/* Password */}
                 <View className="mb-2">
                   <Text className="mb-2 text-base text-gray-700 font-JakartaSemiBold">
                     Password
                   </Text>
                   <View
                     className={`flex-row items-center border-2 rounded-xl px-3 
-                    ${
-                      errors.password
+                    ${errors.password
                         ? "border-red-300 bg-red-50"
                         : "border-gray-200 bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Ionicons
                       name="lock-closed-outline"
@@ -356,17 +362,17 @@ export default function SignUp() {
                   ) : null}
                 </View>
 
+                {/* Confirm Password */}
                 <View className="mb-2">
                   <Text className="mb-2 text-base text-gray-700 font-JakartaSemiBold">
                     Confirm Password
                   </Text>
                   <View
                     className={`flex-row items-center border-2 rounded-xl px-3 
-                    ${
-                      errors.confirmPassword
+                    ${errors.confirmPassword
                         ? "border-red-300 bg-red-50"
                         : "border-gray-200 bg-gray-50"
-                    }`}
+                      }`}
                   >
                     <Ionicons
                       name="lock-closed-outline"
@@ -409,6 +415,7 @@ export default function SignUp() {
               </View>
             </Animated.View>
 
+            {/* Sign Up Button */}
             <Animated.View
               style={{
                 opacity: fadeAnim,

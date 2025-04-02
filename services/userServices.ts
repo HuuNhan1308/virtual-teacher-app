@@ -33,6 +33,8 @@ export const updateProfile = async (profile: Profile): Promise<ApiResponse> => {
       virtualTeacherId: profile.virtualTeacherId || null,
     };
 
+    console.log('apiRequest', apiRequest);
+
     const response = await httpRequest.put<ApiResponse>(
       "/account/updateProfile", 
       apiRequest,
