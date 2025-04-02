@@ -21,3 +21,20 @@ export const getRoadmapByLevel = async (level: string): Promise<ApiResponse<Less
     throw new Error("Failed to get roadmap by level");
   }
 };
+
+export const getLessonById = async (lessonId: string): Promise<ApiResponse<LessonPlan>> => {
+  const { token } = useAuthStore.getState();
+  try {
+    const response = (await httpRequest.get(`/lesson/getLessonDetailById/${lessonId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    })) as ApiResponse<LessonPlan>;
+
+    return response;
+  } catch (error) { 
+    console.error("Error getting lesson by id:", error);
+    throw new Error("Failed to get lesson by id");
+  }
+};  
+

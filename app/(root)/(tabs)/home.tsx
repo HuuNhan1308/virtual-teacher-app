@@ -21,7 +21,7 @@ import {
   LearningStatusSection,
   TopicsPracticeSection,
   InterestsSection
-} from "@/components";
+} from "@/components/home";
 
 const Home = () => {
   const [account, setAccount] = useState<Account | null>(null);

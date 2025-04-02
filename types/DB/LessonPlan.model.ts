@@ -1,4 +1,6 @@
-export interface LessonPlan {
+import { BaseModel } from "./BaseModel.model";
+
+export interface LessonPlan extends BaseModel {
     id: string;
     title: string;
     level: string;

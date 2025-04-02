@@ -21,12 +21,16 @@ import {
   ConversationList,
 } from "@/components/lesson-detail";
 import { createConversation } from "@/services/conversationService";
+import { getLessonById } from "@/services/lessonPlanService";
+import { LessonPlan } from "@/types/DB/LessonPlan.model";
 
 const LessonDetail = () => {
-  const { data } = useLocalSearchParams();
-  const lesson = JSON.parse(data as string)[0];
+
+  const { lessonId } = useLocalSearchParams<{lessonId: string}>();
   const insets = useSafeAreaInsets();
   const [isCreatingConversation, setIsCreatingConversation] = useState(false);
+  const [lesson, setLesson] = useState<LessonPlan>({} as LessonPlan);
+  const [isLoading, setIsLoading] = useState(true);
 
   // Calculate bottom padding to avoid content being hidden under the tab bar
   const tabBarHeight = Platform.OS === "ios" ? 50 + (insets.bottom || 12) : 60;
@@ -36,7 +40,6 @@ const LessonDetail = () => {
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
-    console.log(lesson)
     // Start animation once component mounts
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -52,6 +55,25 @@ const LessonDetail = () => {
     ]).start();
   }, []);
 
+  useEffect(() => {
+    const fetchLesson = async () => {
+      setIsLoading(true);
+      try {
+        const result = await getLessonById(lessonId);
+
+        if(result.data) {
+          setLesson(result.data);
+        }
+      } catch (error) {
+        console.error("Error fetching lesson:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchLesson();
+  }, []);
+
   const navigateToConversation = (conversationId: string) => {
     // router.push(`/(lesson)/${lesson.id}/conversation/${conversationId}`)
   };
@@ -63,12 +85,12 @@ const LessonDetail = () => {
     setIsCreatingConversation(true);
     
     try {
-      const conversationId = await createConversation(lesson.id);
-      
+      const { data } = await createConversation(lesson.id);
+
       router.navigate({
         pathname: "/(chat)",
         params: {
-          id: conversationId
+          id: data.conversationId
         }
       });
     } catch (error) {
@@ -78,9 +100,56 @@ const LessonDetail = () => {
     }
   };
 
-  const completedConversations = lesson.conversationScripts.filter(
+  const completedConversations = lesson.conversationScripts?.filter(
     (s: { progress: number }) => s.progress === 100
-  ).length;
+  )?.length || 0;
+
+  if (isLoading) {
+    return (
+      <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
+        <View className="bg-gradient-to-r from-indigo-500 to-blue-600">
+          <View className="p-4">
+            <View className="flex-row items-center mb-4">
+              <TouchableOpacity
+                onPress={() => router.back()}
+                className="items-center justify-center w-10 h-10 mr-3 bg-white rounded-full"
+              >
+                <Ionicons name="arrow-back" size={22} color="black" />
+              </TouchableOpacity>
+              <Text className="text-xl font-bold text-black font-JakartaSemiBold">
+                Lesson Details
+              </Text>
+            </View>
+            
+            {/* Loading skeleton for title */}
+            <View className="h-8 bg-white/30 rounded-lg w-3/4 mb-3" />
+            
+            {/* Loading skeleton for tags */}
+            <View className="flex-row flex-wrap items-center">
+              <View className="h-8 bg-white/30 rounded-full w-24 mb-2 mr-2" />
+              <View className="h-8 bg-white/30 rounded-full w-28 mb-2 mr-2" />
+              <View className="h-8 bg-white/30 rounded-full w-20 mb-2" />
+            </View>
+          </View>
+        </View>
+        
+        {/* Loading skeleton for stats */}
+        <View className="mx-4 mt-4 p-5 bg-white rounded-2xl shadow-black/10">
+          <View className="flex-row justify-between">
+            <View className="h-20 bg-gray-100 rounded-xl w-[48%]" />
+            <View className="h-20 bg-gray-100 rounded-xl w-[48%]" />
+          </View>
+        </View>
+        
+        <View className="flex-1 items-center justify-center">
+          <ActivityIndicator size="large" color="#3B82F6" />
+          <Text className="mt-4 text-gray-600 font-JakartaMedium text-center">
+            Loading lesson content...
+          </Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
@@ -126,7 +195,7 @@ const LessonDetail = () => {
 
       {/* Stats Cards */}
       <StatsCards 
-        totalConversations={lesson.conversationScripts.length}
+        totalConversations={lesson.conversationScripts?.length || 0}
         completedConversations={completedConversations}
         fadeAnim={fadeAnim}
         slideAnim={slideAnim}
@@ -139,22 +208,22 @@ const LessonDetail = () => {
       >
         {/* Learning Objectives Section */}
         <LearningObjectives 
-          objectives={lesson.learningObjectives}
+          objectives={Array.isArray(lesson.learningObjectives) ? lesson.learningObjectives.join('\n• ') : lesson.learningObjectives || ''}
           fadeAnim={fadeAnim}
           slideAnim={slideAnim}
         />
 
         {/* Vocabulary Section */}
         <KeyVocabulary 
-          vocabulary={lesson.vocabulary}
+          vocabulary={Array.isArray(lesson.vocabulary) ? lesson.vocabulary.join(', ') : lesson.vocabulary || ''}
           fadeAnim={fadeAnim}
           slideAnim={slideAnim}
         />
 
         {/* Conversations Section */}
         <ConversationList 
-          conversations={lesson.conversationScripts}
-          lessonId={lesson.id}
+          conversations={lesson.conversationScripts || []}
+          lessonId={lesson.id || ""}
           onCreateConversation={handleCreateConversation}
           onNavigateToConversation={navigateToConversation}
           fadeAnim={fadeAnim}

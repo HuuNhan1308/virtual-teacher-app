@@ -4,7 +4,7 @@ import {
   Platform,
   Text
 } from "react-native";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { getRoadmapByLevel } from "@/services/lessonPlanService";
 import { LessonPlan } from "@/types/DB/LessonPlan.model";
@@ -13,7 +13,7 @@ import {
   ScrollView,
   GestureHandlerRootView,
 } from "react-native-gesture-handler";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import { getMyAccount } from "@/services/userServices";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -48,6 +48,16 @@ const Lesson = () => {
 
   // Calculate bottom padding to avoid content being hidden under the tab bar
   const tabBarHeight = Platform.OS === "ios" ? 30 + (insets.bottom || 12) : 50;
+
+  // Refresh data when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      if (selectedLevel && selectedLevel !== "") {
+        fetchRoadmap(selectedLevel);
+      }
+      return () => {}; // cleanup function
+    }, [selectedLevel])
+  );
 
   useEffect(() => {
     getUserProfile();
@@ -148,19 +158,11 @@ const Lesson = () => {
   };
 
   const navigateToLesson = (lessonId: string) => {
-    const dataLesson = roadmap.filter((lesson) => lesson.id === lessonId);
-
-    // Add isLastInLevel and prerequisitesCompleted properties
-    const lessonData = dataLesson.map((lesson) => ({
-      ...lesson,
-      isLastInLevel: isLastLessonAndLocked(lesson, roadmap),
-      prerequisitesCompleted: !isLastLessonAndLocked(lesson, roadmap),
-    }));
 
     router.push({
       pathname: "/(lesson)/lesson-detail",
       params: {
-        data: JSON.stringify(lessonData),
+        lessonId
       },
     });
   };
