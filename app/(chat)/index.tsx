@@ -14,10 +14,9 @@ import { backendConfig } from "@/config/config";
 
 export default function Chat() {
   const router = useRouter();
-  const {id} = useLocalSearchParams();
+  const { conversationId } = useLocalSearchParams<{conversationId: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
-  // State để kiểm soát việc hiển thị message area
   const [showMessageArea, setShowMessageArea] = useState(false);
   
   const { 
@@ -28,7 +27,7 @@ export default function Chat() {
     sendMessage,
     isLessonCompleted,
     isLoadingPrompt
-  } = useChat();
+  } = useChat(conversationId || 'ENTRANCE_TEST');
 
   const {
     englishLevel,
@@ -53,7 +52,8 @@ export default function Chat() {
   
   // Scroll to bottom whenever messages change
   useEffect(() => {
-    console.log('id', id);
+    console.log('conversationId', conversationId)
+    
     if (scrollViewRef.current) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });

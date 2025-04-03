@@ -22,7 +22,7 @@ export const getAllTeachers = async () => {
   }
 };
 
-export const getEntranceConversationPrompt = async (account: Account) => {
+export const getEntranceConversationPrompt = async (account: Account): Promise<ApiResponse<string>> => {
   try {
     // Extract profile data or use defaults
     const profile = account.profile || {};
@@ -37,8 +37,8 @@ export const getEntranceConversationPrompt = async (account: Account) => {
       virtualTeacherId: profile.virtualTeacherId
     };
     
-    const response = await httpRequest.post("/conversation/getEntranceConversationPrompt", conversationData) as ApiResponse<any>;
-    return response.data;
+    const response = await httpRequest.post("/conversation/getEntranceConversationPrompt", conversationData) as ApiResponse<string>;
+    return response;
   } catch (error) {
     console.error("Error getting entrance conversation prompt:", error);
     throw new Error("Failed to get entrance conversation prompt");

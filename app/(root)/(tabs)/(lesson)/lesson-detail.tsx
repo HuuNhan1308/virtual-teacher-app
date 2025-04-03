@@ -26,7 +26,7 @@ import { LessonPlan } from "@/types/DB/LessonPlan.model";
 
 const LessonDetail = () => {
 
-  const { lessonId } = useLocalSearchParams<{lessonId: string}>();
+  const { lessonId } = useLocalSearchParams<{ lessonId: string }>();
   const insets = useSafeAreaInsets();
   const [isCreatingConversation, setIsCreatingConversation] = useState(false);
   const [lesson, setLesson] = useState<LessonPlan>({} as LessonPlan);
@@ -61,7 +61,7 @@ const LessonDetail = () => {
       try {
         const result = await getLessonById(lessonId);
 
-        if(result.data) {
+        if (result.data) {
           setLesson(result.data);
         }
       } catch (error) {
@@ -75,24 +75,22 @@ const LessonDetail = () => {
   }, []);
 
   const navigateToConversation = (conversationId: string) => {
-    // router.push(`/(lesson)/${lesson.id}/conversation/${conversationId}`)
+    router.navigate({
+      pathname: "/(chat)",
+      params: {
+        conversationId: conversationId
+      }
+    });
   };
 
   const handleCreateConversation = async () => {
-    // TODO: Implement conversation creation
     console.log("Create new conversation with id", lesson.id);
-    
+
     setIsCreatingConversation(true);
-    
+
     try {
       const { data } = await createConversation(lesson.id);
-
-      router.navigate({
-        pathname: "/(chat)",
-        params: {
-          id: data.conversationId
-        }
-      });
+      navigateToConversation(data.conversationId);
     } catch (error) {
       console.error("Error creating conversation:", error);
     } finally {
@@ -120,10 +118,10 @@ const LessonDetail = () => {
                 Lesson Details
               </Text>
             </View>
-            
+
             {/* Loading skeleton for title */}
             <View className="h-8 bg-white/30 rounded-lg w-3/4 mb-3" />
-            
+
             {/* Loading skeleton for tags */}
             <View className="flex-row flex-wrap items-center">
               <View className="h-8 bg-white/30 rounded-full w-24 mb-2 mr-2" />
@@ -132,7 +130,7 @@ const LessonDetail = () => {
             </View>
           </View>
         </View>
-        
+
         {/* Loading skeleton for stats */}
         <View className="mx-4 mt-4 p-5 bg-white rounded-2xl shadow-black/10">
           <View className="flex-row justify-between">
@@ -140,7 +138,7 @@ const LessonDetail = () => {
             <View className="h-20 bg-gray-100 rounded-xl w-[48%]" />
           </View>
         </View>
-        
+
         <View className="flex-1 items-center justify-center">
           <ActivityIndicator size="large" color="#3B82F6" />
           <Text className="mt-4 text-gray-600 font-JakartaMedium text-center">
@@ -194,7 +192,7 @@ const LessonDetail = () => {
       </View>
 
       {/* Stats Cards */}
-      <StatsCards 
+      <StatsCards
         totalConversations={lesson.conversationScripts?.length || 0}
         completedConversations={completedConversations}
         fadeAnim={fadeAnim}
@@ -207,23 +205,22 @@ const LessonDetail = () => {
         contentContainerStyle={{ paddingBottom: tabBarHeight + 20 }}
       >
         {/* Learning Objectives Section */}
-        <LearningObjectives 
+        <LearningObjectives
           objectives={Array.isArray(lesson.learningObjectives) ? lesson.learningObjectives.join('\n• ') : lesson.learningObjectives || ''}
           fadeAnim={fadeAnim}
           slideAnim={slideAnim}
         />
 
         {/* Vocabulary Section */}
-        <KeyVocabulary 
+        <KeyVocabulary
           vocabulary={Array.isArray(lesson.vocabulary) ? lesson.vocabulary.join(', ') : lesson.vocabulary || ''}
           fadeAnim={fadeAnim}
           slideAnim={slideAnim}
         />
 
         {/* Conversations Section */}
-        <ConversationList 
+        <ConversationList
           conversations={lesson.conversationScripts || []}
-          lessonId={lesson.id || ""}
           onCreateConversation={handleCreateConversation}
           onNavigateToConversation={navigateToConversation}
           fadeAnim={fadeAnim}

@@ -90,7 +90,7 @@ const PersonaSetup = () => {
             router.push({
               pathname: "/(chat)",
               params: {
-                id: "entrance test"
+                conversationId: "ENTRANCE_TEST"
               }
             });
           }}

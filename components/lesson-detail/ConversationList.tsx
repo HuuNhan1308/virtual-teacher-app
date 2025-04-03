@@ -6,7 +6,6 @@ import EmptyConversation from './EmptyConversation';
 
 interface ConversationListProps {
   conversations: any[];
-  lessonId: string;
   onCreateConversation: () => void;
   onNavigateToConversation: (conversationId: string) => void;
   fadeAnim: Animated.Value;
@@ -16,7 +15,6 @@ interface ConversationListProps {
 
 const ConversationList = ({
   conversations,
-  lessonId,
   onCreateConversation,
   onNavigateToConversation,
   fadeAnim,
