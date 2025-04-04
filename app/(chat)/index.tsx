@@ -155,9 +155,43 @@ export default function Chat() {
           <View className="flex-1 w-full h-full">
             <WebView
               source={{ uri: backendConfig.threeDModelUrl }}
-              allowsInlineMediaPlayback={true}
               mediaPlaybackRequiresUserAction={false}
               startInLoadingState={true}
+              // injectedJavaScript={`
+              //   (function() {
+              //     const consoleLog = window.console.log;
+              //     const consoleError = window.console.error;
+              //     const consoleWarn = window.console.warn;
+                  
+              //     window.console.log = function(...args) {
+              //       consoleLog(...args);
+              //       window.ReactNativeWebView.postMessage('LOG: ' + JSON.stringify(args));
+              //     };
+                  
+              //     window.console.error = function(...args) {
+              //       consoleError(...args);
+              //       window.ReactNativeWebView.postMessage('ERROR: ' + JSON.stringify(args));
+              //     };
+                  
+              //     window.console.warn = function(...args) {
+              //       consoleWarn(...args);
+              //       window.ReactNativeWebView.postMessage('WARN: ' + JSON.stringify(args));
+              //     };
+                  
+              //     window.onerror = function(message, source, lineno, colno, error) {
+              //       window.ReactNativeWebView.postMessage('UNCAUGHT ERROR: ' + JSON.stringify({message, source, lineno, colno}));
+              //       return true;
+              //     };
+              //   })();
+              //   true;
+              // `}
+              // onError={(syntheticEvent) => {
+              //   const { nativeEvent } = syntheticEvent;
+              //   console.error('WebView error: ', nativeEvent);
+              // }}
+              // onMessage={(event) => {
+              //   console.log('WebView message: ', event.nativeEvent.data);
+              // }}
               renderLoading={() => (
                 <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
                   <ActivityIndicator size="large" color="#4F46E5" />
@@ -186,7 +220,7 @@ export default function Chat() {
           </TouchableOpacity>
         </View>
 
-        {/* Messages Area - Sử dụng View bao bọc để kiểm soát chiều cao */}
+        {/* Messages Area*/}
         <View style={{ 
           flex: showMessageArea ? 1 : 0, 
           height: showMessageArea ? undefined : 0,
@@ -218,40 +252,57 @@ export default function Chat() {
         {isLessonCompleted ? (
           <View className="p-4 border-t border-gray-200 bg-blue-50">
             <Text className="text-center font-medium text-lg mb-3 text-blue-800">
-              Congratulations! You have completed the test.
+              {conversationId === 'ENTRANCE_TEST' 
+                ? "Congratulations! You have completed the test." 
+                : "Congratulations! You have completed the lesson."}
             </Text>
             
-            {!englishLevel ? (
+            {conversationId === 'ENTRANCE_TEST' ? (
+              // Show evaluation and registration UI for entrance test
+              <>
+                {!englishLevel ? (
+                  <TouchableOpacity 
+                    onPress={handleEvaluate}
+                    className="bg-blue-500 rounded-full py-3 px-6 mb-3"
+                    disabled={isEvaluating}
+                  >
+                    <Text className="text-white text-center font-medium">
+                      {isEvaluating ? "Evaluating..." : "Evaluate english level"}
+                    </Text>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={{maxHeight: 200}} className="mb-3">
+                    <ScrollView className="bg-white rounded-lg p-4">
+                      <Text className="text-lg font-bold text-center mb-2 text-blue-800">
+                        Level: {englishLevel.level}
+                      </Text>
+                      <Text className="text-gray-700 text-center">
+                        {englishLevel.rationale}
+                      </Text>
+                    </ScrollView>
+                  </View>
+                )}
+
+                <TouchableOpacity 
+                  onPress={() => router.push('/(auth)/sign-up')}
+                  className="bg-green-500 rounded-full py-3 px-6"
+                >
+                  <Text className="text-white text-center font-medium">
+                    Register now to improve your English level
+                  </Text>
+                </TouchableOpacity>
+              </>
+            ) : (
+              // Show Complete Lesson button for regular lessons
               <TouchableOpacity 
-                onPress={handleEvaluate}
-                className="bg-blue-500 rounded-full py-3 px-6 mb-3"
-                disabled={isEvaluating}
+                onPress={() => router.back()}
+                className="bg-green-500 rounded-full py-3 px-6"
               >
                 <Text className="text-white text-center font-medium">
-                  {isEvaluating ? "Evaluating..." : "Evaluate english level"}
+                  Complete Lesson
                 </Text>
               </TouchableOpacity>
-            ) : (
-              <View style={{maxHeight: 200}} className="mb-3">
-                <ScrollView className="bg-white rounded-lg p-4">
-                  <Text className="text-lg font-bold text-center mb-2 text-blue-800">
-                    Level: {englishLevel.level}
-                  </Text>
-                  <Text className="text-gray-700 text-center">
-                    {englishLevel.rationale}
-                  </Text>
-                </ScrollView>
-              </View>
             )}
-
-            <TouchableOpacity 
-              onPress={() => router.push('/(auth)/sign-up')}
-              className="bg-green-500 rounded-full py-3 px-6"
-            >
-              <Text className="text-white text-center font-medium">
-                Register now to improve your English level
-              </Text>
-            </TouchableOpacity>
           </View>
         ) : (
           /* Input Area */

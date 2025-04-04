@@ -1,11 +1,12 @@
 import { useState, useRef, useEffect } from 'react';
 import useAPIKeyStore from '@/store/APIKeyStore';
 import useLocalUserStore from '@/store/LocalUserStore';
-import { Message, OpenAIResponse } from '@/types';
+import { Message, OpenAIResponse, InteractionRequestModel, Interaction } from '@/types';
 import { sendChatMessage } from '@/services/chatServices';
 import { getEntranceConversationPrompt } from '@/services/teacherServices';
-import { getConversationScriptAsPrompt } from '@/services/conversationService';
+import { getConversationScriptAsPrompt } from '@/services/conversationServices';
 import useTextToSpeech from './useTextToSpeech';
+import { addInteraction, getInteractions } from '@/services/interactionServices';
 
 export default function useChat(conversationId?: string) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -16,6 +17,34 @@ export default function useChat(conversationId?: string) {
   const [isLessonCompleted, setIsLessonCompleted] = useState(false);
   
   const { playMessageAudio } = useTextToSpeech();
+  
+  // Function to handle adding interactions to database
+  const handleAddInteraction = (message: string, role: 'TEACHER' | 'LEARNER', progress: number) => {
+    if (!conversationId || conversationId === 'ENTRANCE_TEST') return;
+    
+    const interaction: InteractionRequestModel = {
+      conversationScriptId: conversationId,
+      message,
+      role,
+      progress
+    };
+    
+    // Call the API asynchronously - we don't await this to avoid blocking
+    addInteraction(interaction).catch(err => 
+      console.error(`Error saving ${role} interaction:`, err)
+    );
+  };
+
+  // Function to convert Interaction[] to Message[]
+  const convertInteractionsToMessages = (interactions: Interaction[]): Message[] => {
+    return interactions.map(interaction => ({
+      id: Date.now() + Math.random(), // Generate a unique ID
+      text: interaction.message,
+      isUser: interaction.role === 'LEARNER',
+      // If it's a teacher message, we might not have progress information
+      ...(interaction.role === 'TEACHER' && { progress: 0 }) // Default progress to 0
+    }));
+  };
   
   // Fetch conversation prompt when component mounts
   useEffect(() => {
@@ -33,6 +62,30 @@ export default function useChat(conversationId?: string) {
         } else if (conversationId) {
           // Fetch specific conversation prompt
           promptData = await getConversationScriptAsPrompt(conversationId);
+          
+          // If it's a regular conversation, fetch previous interactions
+          try {
+            const interactionsResponse = await getInteractions(conversationId);
+            if (interactionsResponse.data && interactionsResponse.data.length > 0) {
+              // Convert interactions to messages and set as initial messages
+              const previousMessages = convertInteractionsToMessages(interactionsResponse.data);
+              setMessages(previousMessages);
+              
+              // Check if lesson is completed based on last AI message progress
+              const lastTeacherInteraction = [...interactionsResponse.data]
+                .reverse()
+                .find(interaction => interaction.role === 'TEACHER');
+                
+              if (lastTeacherInteraction && 'progress' in lastTeacherInteraction && 
+                  typeof lastTeacherInteraction.progress === 'number' && 
+                  lastTeacherInteraction.progress >= 100) {
+                setIsLessonCompleted(true);
+              }
+              
+            }
+          } catch (error) {
+            console.error("Error fetching previous interactions:", error);
+          }
         } else {
           throw new Error("No conversation ID provided");
         }
@@ -55,7 +108,6 @@ export default function useChat(conversationId?: string) {
         try {
           setIsLoadingPrompt(true);
           const firstMessage = await fetchChatResponse([]);
-          console.log("firstMessage", firstMessage);
           
           // Add the first AI message
           const aiMessage: Message = {
@@ -68,6 +120,13 @@ export default function useChat(conversationId?: string) {
           };
           
           setMessages([aiMessage]);
+          
+          // Add the first AI message to interactions
+          handleAddInteraction(
+            firstMessage.parsedResponse.answer, 
+            'TEACHER', 
+            firstMessage.parsedResponse.progress || 0
+          );
         } catch (error) {
           console.error("Error fetching first message:", error);
         } finally {
@@ -103,7 +162,6 @@ export default function useChat(conversationId?: string) {
     // };
 
     const apiKey = useAPIKeyStore.getState().apiKey;
-    console.log("systemPrompt", systemPrompt)
     const responseContent = await sendChatMessage(messageHistory, apiKey, systemPrompt);
     
     try {
@@ -138,13 +196,19 @@ export default function useChat(conversationId?: string) {
       
       setMessages(prev => [...prev, userMessage]);
       
+      // Add user interaction to the API before getting AI response
+      // Get last AI message's progress
+      const lastAIMessage = [...messages].reverse().find(msg => !msg.isUser);
+      const lastProgress = lastAIMessage?.progress || 0;
+      
+      // Save user interaction
+      handleAddInteraction(text, 'LEARNER', lastProgress);
+      
       // Get all messages including the new one
       const allMessages = [...messages, userMessage];
       
       // Call API to get response and parse it
       const { parsedResponse, responseContent } = await fetchChatResponse(allMessages);
-      
-      console.log('OpenAI response content:', parsedResponse.progress);
       
       // Add response to message list
       const aiMessage: Message = {
@@ -162,6 +226,13 @@ export default function useChat(conversationId?: string) {
       if (onMessageReceived) {
         await onMessageReceived(aiMessage);
       }
+      
+      // Add AI interaction
+      handleAddInteraction(
+        parsedResponse.answer, 
+        'TEACHER', 
+        parsedResponse.progress || 0
+      );
     } catch (error) {
       console.error('Error sending message:', error);
       

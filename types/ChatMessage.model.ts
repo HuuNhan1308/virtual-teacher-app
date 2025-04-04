@@ -1,14 +1,3 @@
-export type ChatMessage = {
-  role: "user" | "assistant" | "system";
-  content: string;
-};
-
-export type AudioSegment = {
-  text: string;
-  audioUrl: string;
-  lipsyncUrl: string;
-};
-
 export type Message = {
   id: number;
   text: string;

@@ -1,4 +1,5 @@
 import { BaseModel } from "./BaseModel.model";
+import { ConversationScript } from "./ConversationScript.model";
 
 export interface LessonPlan extends BaseModel {
     id: string;
@@ -11,7 +12,4 @@ export interface LessonPlan extends BaseModel {
     conversationScripts: ConversationScript[];
 }
 
-export interface ConversationScript {
-    id: string;
-    progress: number;
-}
+

@@ -20,7 +20,7 @@ import {
   KeyVocabulary,
   ConversationList,
 } from "@/components/lesson-detail";
-import { createConversation } from "@/services/conversationService";
+import { createConversation } from "@/services/conversationServices";
 import { getLessonById } from "@/services/lessonPlanService";
 import { LessonPlan } from "@/types/DB/LessonPlan.model";
 

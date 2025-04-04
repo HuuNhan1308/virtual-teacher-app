@@ -40,8 +40,6 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
       }
     });
 
-    console.log("systemPrompt", systemPrompt);
-
     // Call OpenAI API using the SDK and return raw completion
     const completion = await openai.chat.completions.create({
       model: "gpt-4o-mini",
@@ -49,7 +47,6 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
     });
 
     const content = completion.choices[0]?.message?.content || "";
-    console.log('Raw OpenAI response:', content);
     return content;
   } catch (error) {
     console.error('Error sending chat message:', error);

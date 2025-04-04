@@ -1,9 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { Audio } from "expo-av";
 import useLocalUserStore from "@/store/LocalUserStore";
 import { textToSpeech, getTextToSpeechUrls } from "@/services/chatServices";
-import { LipsyncData } from "@/types/lipsync";
-import { Message, AudioSegment, AudioProcessingResult } from "@/types/ChatMessage.model";
+import { Message, AudioProcessingResult } from "@/types/ChatMessage.model";
 
 /**
  * Hook for handling text-to-speech functionality with lipsync support

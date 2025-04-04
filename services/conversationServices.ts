@@ -1,7 +1,6 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
-import { ConversationScript } from "@/types/DB/LessonPlan.model";
 
 export const createConversation = async (lessonPlanId: string): Promise<ApiResponse<{conversationId: string}>> => {
   try {
