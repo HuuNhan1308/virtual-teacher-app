@@ -3,7 +3,6 @@ import {
   Text,
   TouchableOpacity,
   Animated,
-  Image,
   ScrollView,
 } from "react-native";
 import { useRouter } from "expo-router";
@@ -37,7 +36,7 @@ export default function Welcome() {
   }, []);
 
   return (
-    <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
+    <SafeAreaView className="flex-1 bg-white">
       <StatusBar style="dark" />
 
       <ScrollView
@@ -45,7 +44,7 @@ export default function Welcome() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: 40 }}
       >
-        <View className="flex-1 px-6 pt-8 pb-8">
+        <View className="flex-1 px-6 pt-10 pb-8">
           {/* Header */}
           <Animated.View
             style={{
@@ -54,88 +53,74 @@ export default function Welcome() {
             }}
             className="items-center"
           >
-            <View className="items-center justify-center mb-6 bg-blue-100 rounded-full w-28 h-28">
-              <Ionicons name="chatbubble-outline" size={60} color="#3B82F6" />
-            </View>
-            <Text className="mb-2 text-3xl font-bold text-center text-gray-800 font-JakartaBold">
-              Virtual Teacher
-            </Text>
-            <Text className="text-base text-center text-gray-600 font-JakartaRegular max-w-[300px] mb-6">
-              Practice your English with a friendly AI-powered virtual teacher
-            </Text>
-
-            {/* Welcome Image - reduced height */}
-            <View
-              className="overflow-hidden w-[100%] h-[160px] rounded-2xl mb-6"
-              style={{
-                shadowColor: "#000",
-                shadowOffset: { width: 0, height: 4 },
-                shadowOpacity: 0.1,
-                shadowRadius: 6,
-                elevation: 3,
-              }}
-            >
-              <Image
-                source={require("@/assets/images/welcome.png")}
-                className="w-full h-full"
-                style={{ resizeMode: "cover" }}
+            <View className="items-center justify-center w-32 h-32 mb-8 shadow-md bg-gradient-to-br from-blue-50 to-blue-200 rounded-2xl shadow-blue-300">
+              <Ionicons
+                name="chatbubble-ellipses-outline"
+                size={65}
+                color="#3B82F6"
               />
             </View>
+            <Text className="mb-3 text-3xl font-bold text-center text-gray-800 font-JakartaBold">
+              Virtual Teacher
+            </Text>
+            <Text className="text-base text-center text-gray-600 font-JakartaRegular max-w-[320px] mb-10">
+              Practice your English with a friendly AI-powered virtual teacher
+            </Text>
           </Animated.View>
 
-          {/* Middle section with features */}
+          {/* Middle section with features - enhanced spacing */}
           <Animated.View
             style={{
               opacity: fadeAnim,
               transform: [{ translateY: slideAnim }],
             }}
-            className="my-2"
+            className="p-6 mb-10 shadow-sm bg-gray-50 rounded-2xl"
           >
             <View className="mb-6">
-              <View className="flex-row items-center mb-2">
-                <View className="items-center justify-center w-8 h-8 mr-3 bg-blue-100 rounded-full">
-                  <Ionicons name="mic-outline" size={20} color="#3B82F6" />
+              <View className="flex-row items-center mb-2.5">
+                <View className="items-center justify-center w-12 h-12 mr-3.5 bg-blue-100 rounded-full shadow-sm shadow-blue-200">
+                  <Ionicons name="mic-outline" size={24} color="#3B82F6" />
                 </View>
                 <Text className="text-lg font-semibold text-gray-800 font-JakartaSemiBold">
                   Conversation Practice
                 </Text>
               </View>
-              <Text className="text-gray-600 ml-11 font-JakartaRegular">
+              <Text className="text-gray-600 ml-[4rem] font-JakartaRegular leading-relaxed">
                 Practice speaking in real conversations
               </Text>
             </View>
 
             <View className="mb-6">
-              <View className="flex-row items-center mb-2">
-                <View className="items-center justify-center w-8 h-8 mr-3 bg-green-100 rounded-full">
-                  <Ionicons name="book-outline" size={20} color="#10B981" />
+              <View className="flex-row items-center mb-2.5">
+                <View className="items-center justify-center w-12 h-12 mr-3.5 bg-green-100 rounded-full shadow-sm shadow-green-200">
+                  <Ionicons name="book-outline" size={24} color="#10B981" />
                 </View>
                 <Text className="text-lg font-semibold text-gray-800 font-JakartaSemiBold">
                   Structured Learning
                 </Text>
               </View>
-              <Text className="text-gray-600 ml-11 font-JakartaRegular">
+              <Text className="text-gray-600 ml-[4rem] font-JakartaRegular leading-relaxed">
                 Follow a learning path tailored to your level
               </Text>
             </View>
 
-            <View className="mb-6">
-              <View className="flex-row items-center mb-2">
-                <View className="items-center justify-center w-8 h-8 mr-3 bg-orange-100 rounded-full">
-                  <Ionicons name="time-outline" size={20} color="#F59E0B" />
+            <View>
+              <View className="flex-row items-center mb-2.5">
+                <View className="items-center justify-center w-12 h-12 mr-3.5 bg-orange-100 rounded-full shadow-sm shadow-orange-200">
+                  <Ionicons name="time-outline" size={24} color="#F59E0B" />
                 </View>
                 <Text className="text-lg font-semibold text-gray-800 font-JakartaSemiBold">
                   Learn at Your Pace
                 </Text>
               </View>
-              <Text className="text-gray-600 ml-11 font-JakartaRegular">
+              <Text className="text-gray-600 ml-[4rem] font-JakartaRegular leading-relaxed">
                 Practice anytime, anywhere, at your own speed
               </Text>
             </View>
           </Animated.View>
 
-          {/* Buttons Container */}
-          <Animated.View style={{ opacity: fadeAnim }} className="mt-6">
+          {/* Buttons Container - enhanced buttons */}
+          <Animated.View style={{ opacity: fadeAnim }}>
             <TouchableOpacity
               onPress={() => router.push("/(setup)/basic-setup")}
               className="w-full px-8 py-4 mb-4 bg-blue-500 rounded-xl"
@@ -143,8 +128,8 @@ export default function Welcome() {
                 shadowColor: "#3B82F6",
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.3,
-                shadowRadius: 6,
-                elevation: 5,
+                shadowRadius: 8,
+                elevation: 6,
               }}
               activeOpacity={0.7}
             >
@@ -160,6 +145,13 @@ export default function Welcome() {
                 }}
                 className="w-full px-8 py-4 border border-red-100 rounded-xl bg-red-50"
                 activeOpacity={0.7}
+                style={{
+                  shadowColor: "#EF4444",
+                  shadowOffset: { width: 0, height: 2 },
+                  shadowOpacity: 0.1,
+                  shadowRadius: 4,
+                  elevation: 2,
+                }}
               >
                 <View className="flex-row items-center justify-center">
                   <Ionicons name="log-out-outline" size={20} color="#EF4444" />
@@ -175,9 +167,9 @@ export default function Welcome() {
                 style={{
                   shadowColor: "#000",
                   shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.05,
-                  shadowRadius: 4,
-                  elevation: 2,
+                  shadowOpacity: 0.07,
+                  shadowRadius: 6,
+                  elevation: 3,
                 }}
                 activeOpacity={0.7}
               >
