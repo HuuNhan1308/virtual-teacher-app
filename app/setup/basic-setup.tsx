@@ -87,7 +87,7 @@ const BasicSetup = () => {
         <NameInput
           onNameSubmit={(fullname: string) => {
             setProfileData({ fullName: fullname });
-            router.push("/(setup)/persona-setup");
+            router.push("/setup/persona-setup");
           }}
         />
       </Swiper>

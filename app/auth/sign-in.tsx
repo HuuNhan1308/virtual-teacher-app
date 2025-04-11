@@ -1,4 +1,4 @@
-import React, { useContext, useState, useRef } from "react";
+import React, { useContext, useState, useRef, useEffect } from "react";
 import {
   View,
   Text,
@@ -13,10 +13,11 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { login } from "@/services/authServices";
-import { LoginRequestModel } from "@/types";
-import { Link, router } from "expo-router";
+import { Account, LoginRequestModel } from "@/types";
+import { router } from "expo-router";
 import useAuthStore from "@/store/AuthStore";
-import { ApiResponse } from "@/types";
+import { getMyAccount } from "@/services/userServices";
+import useLocalUserStore from "@/store/LocalUserStore";
 
 export default function SignIn() {
   const [formData, setFormData] = useState({
@@ -33,12 +34,14 @@ export default function SignIn() {
   const [isLoading, setIsLoading] = useState(false);
   const { authenticate, token, isAuthenticated } = useAuthStore();
 
+  const { setAccountData, saveToStorage } = useLocalUserStore();
+
   // Add animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   // Start animations when component mounts
-  React.useEffect(() => {
+  useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
@@ -52,6 +55,19 @@ export default function SignIn() {
       }),
     ]).start();
   }, []);
+
+  // Helper method to update account in LocalUserStore
+  const updateLocalUserStore = (accountData: Account) => {
+    if (!accountData) return;
+    
+    // Update account data in the LocalUserStore
+    setAccountData(accountData);
+    
+    // Save updated data to storage
+    useLocalUserStore.getState().saveToStorage();
+    
+    console.log("LocalUserStore updated with latest account data");
+  };
 
   const validateForm = () => {
     let isValid = true;
@@ -91,6 +107,13 @@ export default function SignIn() {
         const response = await login(loginModel);
         if (response?.statusCode === 200) {
           await authenticate(response?.data);
+          const accountData = await getMyAccount();
+
+          if (accountData?.data) {
+            setAccountData(accountData.data);
+            saveToStorage();
+          }
+
           router.replace("/");
         }
       } catch (error) {
@@ -254,7 +277,7 @@ export default function SignIn() {
                   Don't have an account?
                 </Text>
                 <TouchableOpacity
-                  onPress={() => router.replace("/(auth)/sign-up")}
+                  onPress={() => router.replace("/auth/sign-up")}
                 >
                   <Text className="ml-1 text-base text-blue-600 font-JakartaBold">
                     Sign up

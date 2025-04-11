@@ -6,7 +6,6 @@ export { default as TopicsPracticeSection } from './home/TopicsPracticeSection';
 export { default as InterestsSection } from './home/InterestsSection';
 
 // Chat Components
-export { default as Avatar } from './Avatar';
 export { default as Message } from './Message';
 
 // Setup Components 

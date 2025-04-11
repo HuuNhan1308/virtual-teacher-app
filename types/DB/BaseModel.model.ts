@@ -1,6 +1,6 @@
 export interface BaseModel {
-  createAt?: Date;
-  updateAt?: Date;
-  deleteAt?: Date;
+  createdAt?: Date;
+  updatedAt?: Date;
+  deletedAt?: Date;
 }
 

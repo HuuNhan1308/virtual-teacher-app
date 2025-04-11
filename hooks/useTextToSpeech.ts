@@ -33,6 +33,7 @@ export default function useTextToSpeech() {
     totalParts: number
   }> {
     const { account } = useLocalUserStore.getState();
+    console.log("code", account.profile?.virtualTeacher?.code);
     const voice = account.profile?.virtualTeacher?.code || "alloy";
 
     // Get audio and lipsync URLs from service

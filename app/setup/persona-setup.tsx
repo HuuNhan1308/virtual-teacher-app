@@ -88,9 +88,11 @@ const PersonaSetup = () => {
             setVirtualTeacher(teacher);
             logAccountData(); // Log account data after setting teacher
             router.push({
-              pathname: "/(chat)",
+              pathname: "/chat",
               params: {
-                conversationId: "ENTRANCE_TEST"
+                conversationId: "ENTRANCE_TEST",
+                progress: "0",
+                lesssonTitle: "Entrance Test"
               }
             });
           }}

@@ -179,7 +179,7 @@ export default function SignUp() {
 
               Alert.alert("Success", "Sign up and login successful");
 
-              // Navigate to home instead of sign-in since we're already logged in
+              // Navigate to home screen
               router.replace("/");
             } else {
               console.log("Auto-login failed after registration");
@@ -187,12 +187,12 @@ export default function SignUp() {
                 "Note",
                 "Sign up successful, but auto-login failed. Please login manually."
               );
-              router.replace("/(auth)/sign-in");
+              router.replace("/auth/sign-in");
             }
           } catch (loginError) {
             console.error("Auto-login error:", loginError);
             Alert.alert("Success", "Sign up successful, please login manually");
-            router.replace("/(auth)/sign-in");
+            router.replace("/auth/sign-in");
           }
         }
       } catch (error) {
@@ -453,7 +453,7 @@ export default function SignUp() {
                   Already have an account?
                 </Text>
                 <TouchableOpacity
-                  onPress={() => router.replace("/(auth)/sign-in")}
+                  onPress={() => router.replace("/auth/sign-in")}
                 >
                   <Text className="ml-1 text-base text-blue-600 font-JakartaBold">
                     Sign in

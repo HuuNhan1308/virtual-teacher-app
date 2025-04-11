@@ -29,36 +29,23 @@ export default function RootLayout() {
     return (
       <>
         <StatusBar hidden={true} />
-        <Stack>
+        <Stack screenOptions={{
+          headerShown: false,
+        }}>
           <Stack.Screen 
             name="index"
-            options={{
-              headerShown: false,
-            }}
           />
           <Stack.Screen 
-            name="(auth)"
-            options={{
-              headerShown: false,
-            }}
+            name="auth"
           />
           <Stack.Screen 
-            name="(chat)"
-            options={{
-              headerShown: false,
-            }}
+            name="chat"
           />
           <Stack.Screen 
-            name="(setup)"
-            options={{
-              headerShown: false,
-            }}
+            name="setup"
           />
           <Stack.Screen 
-            name="(root)"
-            options={{
-              headerShown: false,
-            }}
+            name="root"
           />
         </Stack>
       </>

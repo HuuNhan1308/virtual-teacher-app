@@ -44,8 +44,8 @@ export default function Index() {
   }
 
   if (isAuthenticated) {
-    return <Redirect href="/(root)/(tabs)/home" />
+    return <Redirect href="/root/(tabs)/home" />
   }
   
-  return <Redirect href="/(setup)/welcome" />
+  return <Redirect href="/setup/welcome" />
 } 

@@ -3,7 +3,7 @@ import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
 import { Interaction, InteractionRequestModel } from "@/types";
 
-export const addInteraction = async (interactionRequestModel: InteractionRequestModel): Promise<ApiResponse<any>> => {
+export const addInteraction = async (interactionRequestModel: InteractionRequestModel[]): Promise<ApiResponse<any>> => {
   try {
     const token = useAuthStore.getState().token;
 

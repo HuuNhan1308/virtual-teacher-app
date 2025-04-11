@@ -3,11 +3,12 @@ import { View, Text, TouchableOpacity, Animated, ActivityIndicator } from 'react
 import { Ionicons } from "@expo/vector-icons";
 import ConversationItem from './ConversationItem';
 import EmptyConversation from './EmptyConversation';
+import { ConversationScript } from '@/types/DB/ConversationScript.model';
 
 interface ConversationListProps {
-  conversations: any[];
+  conversations: ConversationScript[];
   onCreateConversation: () => void;
-  onNavigateToConversation: (conversationId: string) => void;
+  onNavigateToConversation: (conversationId: string, progress: number) => void;
   fadeAnim: Animated.Value;
   slideAnim: Animated.Value;
   isLoading?: boolean;

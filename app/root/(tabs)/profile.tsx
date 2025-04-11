@@ -26,9 +26,11 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { getHobbies, getGoals } from "@/services/settingServices";
 import { BlurView } from "expo-blur";
 import { VirtualTeacherSelection } from "@/components";
+import useLocalUserStore from "@/store/LocalUserStore";
 
 const Profile = () => {
   const { logout } = useAuthStore();
+  const { setAccountData, saveToStorage } = useLocalUserStore();
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -120,7 +122,7 @@ const Profile = () => {
         style: "destructive",
         onPress: async () => {
           await logout();
-          router.replace("/(setup)/welcome");
+          router.replace("/setup/welcome");
         },
       },
     ]);
@@ -135,7 +137,11 @@ const Profile = () => {
     const fetchProfile = async () => {
       try {
         const response = await getMyAccount();
-        setAccount(response.data);
+        if (response?.data) {
+          setAccount(response.data);
+          setAccountData(response.data);
+          saveToStorage();
+        }
 
         // Start animation once data is loaded
         Animated.parallel([
@@ -251,7 +257,15 @@ const Profile = () => {
       });
       if (response.statusCode === 200) {
         const updatedAccount = await getMyAccount();
-        setAccount(updatedAccount.data);
+        console.log("updatedAccount", updatedAccount.data);
+        
+        // Update the local state
+        if (updatedAccount?.data) {
+          setAccount(updatedAccount.data);
+          setAccountData(updatedAccount.data);
+          saveToStorage();
+        }
+
         setIsEditing(false);
         setLastEditedProfile(null); // Clear stored edits after saving
         Alert.alert("Success", "Profile updated successfully");
@@ -400,7 +414,7 @@ const Profile = () => {
           {error || "Profile not found"}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace("/(setup)/welcome")}
+          onPress={() => router.replace("/setup/welcome")}
           className="px-6 py-3 mt-6 bg-blue-500 rounded-full"
         >
           <Text className="text-white font-JakartaSemiBold">Go Back</Text>

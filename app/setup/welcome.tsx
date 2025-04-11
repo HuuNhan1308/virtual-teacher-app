@@ -122,7 +122,7 @@ export default function Welcome() {
           {/* Buttons Container - enhanced buttons */}
           <Animated.View style={{ opacity: fadeAnim }}>
             <TouchableOpacity
-              onPress={() => router.push("/(setup)/basic-setup")}
+              onPress={() => router.push("/setup/basic-setup")}
               className="w-full px-8 py-4 mb-4 bg-blue-500 rounded-xl"
               style={{
                 shadowColor: "#3B82F6",
@@ -162,7 +162,7 @@ export default function Welcome() {
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                onPress={() => router.push("/(auth)/sign-in")}
+                onPress={() => router.push("/auth/sign-in")}
                 className="w-full px-8 py-4 bg-white border border-gray-200 rounded-xl"
                 style={{
                   shadowColor: "#000",

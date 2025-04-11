@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform } from "react-native";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
@@ -14,7 +14,7 @@ import { backendConfig } from "@/config/config";
 
 export default function Chat() {
   const router = useRouter();
-  const { conversationId } = useLocalSearchParams<{conversationId: string}>();
+  const { conversationId, progress, lesssonTitle, lessonId } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
@@ -27,7 +27,7 @@ export default function Chat() {
     sendMessage,
     isLessonCompleted,
     isLoadingPrompt
-  } = useChat(conversationId || 'ENTRANCE_TEST');
+  } = useChat(conversationId || 'ENTRANCE_TEST', progress ? parseInt(progress, 10) : 0);
 
   const {
     englishLevel,
@@ -48,8 +48,6 @@ export default function Chat() {
     stopPlayback,
   } = useTextToSpeech();
 
-
-  
   // Scroll to bottom whenever messages change
   useEffect(() => {
     console.log('conversationId', conversationId)
@@ -142,8 +140,23 @@ export default function Chat() {
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
+      {/* Back Button */}
+      <View className="flex-row items-center px-4 py-2">
+        <TouchableOpacity
+          onPress={() => router.replace({
+            pathname: "/lesson-detail",
+            params: {
+              lessonId: lessonId
+            }
+          })}
+          className="items-center justify-center w-10 h-10 bg-white rounded-full shadow-sm"
+        >
+          <Ionicons name="arrow-back" size={24} color="#4F46E5" />
+        </TouchableOpacity>
+      </View>
+
       {/* Container chứa model 3D */}
-      <View className={`flex-1 bg-white m-4 mt-4 mb-2 rounded-[20px] overflow-hidden shadow-lg relative`}>
+      <View className={`flex-1 bg-white m-4 mt-2 mb-2 rounded-[20px] overflow-hidden shadow-lg relative`}>
         {isLoadingPrompt ? (
           <View className="flex-1 items-center justify-center">
             <ActivityIndicator size="large" color="#4F46E5" />
@@ -206,7 +219,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">Conversation</Text>
+          <Text className="font-medium text-lg text-gray-800">{lesssonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -284,7 +297,7 @@ export default function Chat() {
                 )}
 
                 <TouchableOpacity 
-                  onPress={() => router.push('/(auth)/sign-up')}
+                  onPress={() => router.push('/auth/sign-up')}
                   className="bg-green-500 rounded-full py-3 px-6"
                 >
                   <Text className="text-white text-center font-medium">

@@ -1,11 +1,12 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from "@expo/vector-icons";
+import { ConversationScript } from '@/types';
 
 interface ConversationItemProps {
-  script: any;
+  script: ConversationScript;
   index: number;
-  onNavigateToConversation: (conversationId: string) => void;
+  onNavigateToConversation: (conversationId: string, progress: number) => void;
 }
 
 const ConversationItem = ({ 
@@ -31,7 +32,7 @@ const ConversationItem = ({
     <TouchableOpacity
       key={script.id}
       className="overflow-hidden bg-white border border-gray-200 rounded-xl active:bg-gray-50 mb-2 shadow-black/10"
-      onPress={() => onNavigateToConversation(script.id)}
+      onPress={() => onNavigateToConversation(script.id, script.progress)}
     >
       <View className="p-4">
         <View className="flex-row items-center justify-between mb-3">
@@ -46,7 +47,7 @@ const ConversationItem = ({
                 Conversation {index + 1}
               </Text>
               <Text className="text-xs text-gray-500 font-JakartaRegular">
-                {new Date(script.createdAt).toLocaleDateString()}
+                {script.createdAt ? new Date(script.createdAt).toLocaleDateString() : ''}
               </Text>
             </View>
           </View>

@@ -68,7 +68,7 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="(lesson)"
+        name="lesson"
         options={{
           title: "Lessons",
           tabBarIcon: ({ color, focused }) => (

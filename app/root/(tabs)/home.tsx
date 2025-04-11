@@ -81,7 +81,7 @@ const Home = () => {
           {error || "Profile not found"}
         </Text>
         <TouchableOpacity
-          onPress={() => router.replace("/(setup)/welcome")}
+          onPress={() => router.replace("/setup/welcome")}
           className="px-6 py-3 mt-6 bg-blue-500 rounded-full"
         >
           <Text className="text-white font-JakartaSemiBold">Go Back</Text>

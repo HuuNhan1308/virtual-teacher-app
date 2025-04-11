@@ -160,7 +160,7 @@ const Lesson = () => {
   const navigateToLesson = (lessonId: string) => {
 
     router.push({
-      pathname: "/(lesson)/lesson-detail",
+      pathname: "/lesson-detail",
       params: {
         lessonId
       },
