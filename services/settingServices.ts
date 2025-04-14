@@ -23,7 +23,6 @@ export const getGoals = async () => {
 
 export const getAISettings = async () => {
   try {
-    console.log(httpRequest.default)
     const response = await httpRequest.get("/settings/getAISettings") as ApiResponse<any>;
     return { key: response.data?.aiKey };
   } catch (error) {

@@ -6,9 +6,11 @@ import useAuthStore from '@/store/AuthStore';
 import useAPIKeyStore from '@/store/APIKeyStore';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getAISettings } from '@/services/settingServices';
-
+import { getMyAccount } from '@/services/userServices';
+import useLocalUserStore from '@/store/LocalUserStore';
 export default function Index() {
   const { authenticate, isAuthenticated } = useAuthStore();
+  const { setAccountData, saveToStorage } = useLocalUserStore();
   const { setAPIKey } = useAPIKeyStore();
   const [isLoading, setIsLoading] = useState(true);
 
@@ -24,6 +26,14 @@ export default function Index() {
         // Get OpenAI key
         const response = await getAISettings();
         const { key } = response;
+
+        // Get Profile data
+        const accountData = await getMyAccount();
+
+        if (accountData?.data) {
+          setAccountData(accountData.data);
+          saveToStorage();
+        }
 
         if (key) {
           setAPIKey(key);
