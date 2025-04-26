@@ -26,7 +26,8 @@ export default function Chat() {
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
-    isLoadingPrompt
+    isLoadingPrompt,
+    progress: currentProgress,
   } = useChat(conversationId || 'ENTRANCE_TEST', progress ? parseInt(progress, 10) : 0);
 
   const {
@@ -58,22 +59,9 @@ export default function Chat() {
       }, 100);
     }
   }, [messages]);
-  
-  // useEffect(() => {
-  //   // Chỉ phát khi loading hoàn tất và chưa phát trước đó
-  //   if (!isLoadingPrompt && messages.length > 0) {
-  //     const openingMessage = messages[0];
-  //     // Đảm bảo tin nhắn đầu tiên là từ hệ thống (không phải từ user)
-  //     if (!openingMessage.isUser) {
-  //       playMessageAudio(openingMessage);
-  //     }
-  //   }
-  // }, [isLoadingPrompt]);
 
   // Tự động mở rộng message area khi bài học hoàn thành
   useEffect(() => {
-    const account = useLocalUserStore.getState().getAccount();
-
     if (isLessonCompleted) {
       setShowMessageArea(true);
     }
@@ -86,7 +74,7 @@ export default function Chat() {
     const text = inputMessage;
     setInputMessage("");
     await sendMessage(text, async (message) => {
-      if (!message.isUser) {
+      if (message.role === 'TEACHER') {
         await playMessageAudio(message);
       }
     });
@@ -101,7 +89,7 @@ export default function Chat() {
       
       if (text) {
         await sendMessage(text, async (message) => {
-          if (!message.isUser) {
+          if (message.role === 'TEACHER') {
             await playMessageAudio(message);
           }
         });
@@ -115,8 +103,8 @@ export default function Chat() {
   const handleEvaluate = async () => {
     // Format messages trước khi gửi đi đánh giá
     const formattedMessages: EvaluationMessage[] = messages.map(msg => ({
-      isUser: msg.isUser,
-      text: msg.text
+      isUser: msg.role === 'LEARNER',
+      text: msg.message || ''
     }));
     
     const result = await evaluateEnglishProficiency(formattedMessages);
@@ -141,7 +129,7 @@ export default function Chat() {
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
       {/* Back Button */}
-      <View className="flex-row items-center px-4 py-2">
+      <View className="flex-row items-center justify-between px-4 py-2">
         <TouchableOpacity
           onPress={() => router.replace({
             pathname: "/lesson-detail",
@@ -170,41 +158,6 @@ export default function Chat() {
               source={{ uri: backendConfig.threeDModelUrl }}
               mediaPlaybackRequiresUserAction={false}
               startInLoadingState={true}
-              // injectedJavaScript={`
-              //   (function() {
-              //     const consoleLog = window.console.log;
-              //     const consoleError = window.console.error;
-              //     const consoleWarn = window.console.warn;
-                  
-              //     window.console.log = function(...args) {
-              //       consoleLog(...args);
-              //       window.ReactNativeWebView.postMessage('LOG: ' + JSON.stringify(args));
-              //     };
-                  
-              //     window.console.error = function(...args) {
-              //       consoleError(...args);
-              //       window.ReactNativeWebView.postMessage('ERROR: ' + JSON.stringify(args));
-              //     };
-                  
-              //     window.console.warn = function(...args) {
-              //       consoleWarn(...args);
-              //       window.ReactNativeWebView.postMessage('WARN: ' + JSON.stringify(args));
-              //     };
-                  
-              //     window.onerror = function(message, source, lineno, colno, error) {
-              //       window.ReactNativeWebView.postMessage('UNCAUGHT ERROR: ' + JSON.stringify({message, source, lineno, colno}));
-              //       return true;
-              //     };
-              //   })();
-              //   true;
-              // `}
-              // onError={(syntheticEvent) => {
-              //   const { nativeEvent } = syntheticEvent;
-              //   console.error('WebView error: ', nativeEvent);
-              // }}
-              // onMessage={(event) => {
-              //   console.log('WebView message: ', event.nativeEvent.data);
-              // }}
               renderLoading={() => (
                 <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
                   <ActivityIndicator size="large" color="#4F46E5" />
@@ -251,9 +204,9 @@ export default function Chat() {
               <Message
                 key={message.id}
                 message={message}
-                onPlay={!message.isUser ? playMessageAudio : undefined}
-                onStop={!message.isUser ? stopPlayback : undefined}
-                isPlaying={currentPlayingId === message.id}
+                onPlay={message.role === 'TEACHER' ? playMessageAudio : undefined}
+                onStop={message.role === 'TEACHER' ? stopPlayback : undefined}
+                isPlaying={message.id !== undefined && currentPlayingId === message.id}
               />
             ))}
             
@@ -391,3 +344,4 @@ export default function Chat() {
     </SafeAreaView>
   );
 }
+ 

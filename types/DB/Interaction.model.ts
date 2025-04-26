@@ -1,9 +1,10 @@
 import { BaseModel } from "./BaseModel.model";
 
 export interface Interaction extends BaseModel {
-    id: string;
-    conversationScriptId: string;
+    id?: string;
+    conversationScriptId?: string;
     message: string;
+    progress?: number;
     role: string;
 }
 

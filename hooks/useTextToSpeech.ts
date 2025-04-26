@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import useLocalUserStore from "@/store/LocalUserStore";
 import { textToSpeech, getTextToSpeechUrls } from "@/services/chatServices";
-import { Message, AudioProcessingResult } from "@/types/ChatMessage.model";
+import { Message, AudioProcessingResult } from "@/types";
 
 /**
  * Hook for handling text-to-speech functionality with lipsync support
@@ -9,7 +9,7 @@ import { Message, AudioProcessingResult } from "@/types/ChatMessage.model";
  */
 export default function useTextToSpeech() {
   // Audio playback states
-  const [currentPlayingId, setCurrentPlayingId] = useState<number | null>(null);
+  const [currentPlayingId, setCurrentPlayingId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   
   // Ref để theo dõi và cập nhật message hiện tại
@@ -33,7 +33,6 @@ export default function useTextToSpeech() {
     totalParts: number
   }> {
     const { account } = useLocalUserStore.getState();
-    console.log("code", account.profile?.virtualTeacher?.code);
     const voice = account.profile?.virtualTeacher?.code || "alloy";
 
     // Get audio and lipsync URLs from service
@@ -58,8 +57,11 @@ export default function useTextToSpeech() {
    */
   async function playMessageAudio(message: Message) {
     try {
+      // Get unique ID for this message
+      const messageId = message.id || Date.now().toString();
+      
       // If this message is currently playing, stop it
-      if (currentPlayingId === message.id) {
+      if (currentPlayingId === messageId) {
         await stopPlayback();
         return;
       }
@@ -70,20 +72,20 @@ export default function useTextToSpeech() {
       }
 
       // Update current playing message ID
-      setCurrentPlayingId(message.id);
+      setCurrentPlayingId(messageId);
       currentMessage.current = message;
 
       // Kiểm tra nếu message đã có sẵn audio segments
       if (message.audioSegmentsLoaded) {
         // Sử dụng các segments đã có sẵn
-        console.log("Using existing audio segments for message:", message.id);
+        console.log("Using existing audio segments for message:", messageId);
 
         // Fetch all generated audio and lipsync URLs
-        const { audioUrls, lipSyncUrls } = await getTextToSpeechUrls(`${message.id}`);
+        const { audioUrls, lipSyncUrls } = await getTextToSpeechUrls(messageId);
         console.log("Fetched audio URLs:", audioUrls);
         console.log("Fetched lipsync URLs:", lipSyncUrls);
       } else {
-        const { parts, totalParts } = await generateAudio(message.text, `${message.id}`);
+        const { parts, totalParts } = await generateAudio(message.message || '', messageId);
         
         // Cập nhật audioSegments cho message
         if (currentMessage.current) {

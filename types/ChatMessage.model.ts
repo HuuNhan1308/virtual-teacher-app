@@ -1,7 +1,6 @@
-export type Message = {
-  id: number;
-  text: string;
-  isUser: boolean;
+import { Interaction } from "./DB/Interaction.model";
+
+export interface Message extends Interaction {
   translation?: string;
   progress?: number;
   rawContent?: string;
@@ -9,10 +8,11 @@ export type Message = {
   audioSegmentsLoaded?: boolean;
 };
 
-export type OpenAIResponse = {
-  answer: string;
+export interface OpenAIResponse {
+  answer: string[];
   progress: number;
-  translation: string;
+  sentences_structure?: string | null;
+  next_step?: boolean | null
 };
 
 export interface EvaluationMessage {

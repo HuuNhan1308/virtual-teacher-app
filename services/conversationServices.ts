@@ -1,6 +1,7 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
+import { ConversationScript } from "@/types";
 
 export const createConversation = async (lessonPlanId: string): Promise<ApiResponse<{conversationId: string}>> => {
   try {
@@ -22,7 +23,7 @@ export const createConversation = async (lessonPlanId: string): Promise<ApiRespo
   }
 };
 
-export const getConversationScriptAsPrompt = async (conversationId: string): Promise<ApiResponse<string>> => {
+export const getConversationScriptAsPrompt = async (conversationId: string): Promise<ApiResponse<{firstPrompt: string, secondPrompt: string}>> => {
   try {
     const token = useAuthStore.getState().token;
     const response = await httpRequest.get(`/conversation/getConversationScript/${conversationId}`,
@@ -30,7 +31,7 @@ export const getConversationScriptAsPrompt = async (conversationId: string): Pro
       headers: {
         Authorization: `Bearer ${token}`,
       },
-    }) as ApiResponse<string>;
+    }) as ApiResponse<{firstPrompt: string, secondPrompt: string}>;
 
     return response;
   } catch (error) {
@@ -38,3 +39,46 @@ export const getConversationScriptAsPrompt = async (conversationId: string): Pro
     throw new Error("Failed to get conversation script");
   }
 }
+
+export const getConversationById = async (conversationId: string): Promise<ApiResponse<ConversationScript>> => {
+  try {
+    const token = useAuthStore.getState().token;
+    const response = await httpRequest.get(`/conversation/getConversation/${conversationId}`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }) as ApiResponse<ConversationScript>;
+
+    return response;
+  } catch (error) {
+    console.error("Error getting conversation:", error);
+    throw new Error("Failed to get conversation");
+  }
+}
+
+export const getRolePlayConversationScript = async (
+  conversationId: string,
+  sentenceStructures: string
+): Promise<ApiResponse<string>> => {
+  try {
+    const token = useAuthStore.getState().token;
+    const response = await httpRequest.post(
+      `/conversation/getRolePlayConversationScript`,
+      {
+        conversationId,
+        sentenceStructures,
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    ) as ApiResponse<string>;
+
+    return response;
+  } catch (error) {
+    console.error("Error getting role play conversation script:", error);
+    throw new Error("Failed to get role play conversation script");
+  }
+}
+
