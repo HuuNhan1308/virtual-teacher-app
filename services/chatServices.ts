@@ -23,7 +23,7 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
         content: systemPrompt
       });
     }
-    
+
     // Add user and assistant messages
     messages.forEach(msg => {
       if (msg.role === "LEARNER") {
@@ -35,7 +35,7 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
         // For assistant messages, use rawContent directly if available
         formattedMessages.push({
           role: 'assistant',
-          content: msg.rawContent || ""
+          content: msg.message || ""
         });
       }
     });
@@ -45,6 +45,8 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
       model: "gpt-4.1-mini",
       messages: formattedMessages,
     });
+
+    console.log("formattedMessages", formattedMessages);
 
     const content = completion.choices[0]?.message?.content || "";
     return content;
@@ -222,14 +224,13 @@ Please respond in JSON format with the following structure:
 
 export const convertOpenAIResponseToMessage = (response: any, conversationScriptId?: string): Message[] => {
   // Handle both 'answer' and 'answers' fields
-  const answers = response.answers || response.answer || [];
+  const answers = response.answers || [];
   const answerArray = Array.isArray(answers) ? answers : [answers];
   
-  return answerArray.map((answerText, index) => ({
+  return answerArray.map((answerText) => ({
     message: answerText,
     progress: response.progress,
     role: 'TEACHER',
     conversationScriptId: conversationScriptId,
-    rawContent: index === 0 ? JSON.stringify(response) : undefined,
   }));
 }; 

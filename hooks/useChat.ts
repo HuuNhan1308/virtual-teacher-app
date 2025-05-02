@@ -13,11 +13,12 @@ export default function useChat(conversationId: string, initialProgress: number)
   const [showTextInput, setShowTextInput] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
   const [isLoadingPrompt, setIsLoadingPrompt] = useState(true);
+  const [isChangingStep, setIsChangingStep] = useState(false);
   const [isLessonCompleted, setIsLessonCompleted] = useState(false);
   const [progress, setProgress] = useState(initialProgress);
   const [currentStep, setCurrentStep] = useState<number | undefined>(1);
   const [sentenceStructures, setSentenceStructure] = useState<string | null>(null);
-  
+  const [rawResponses, setRawResponses] = useState<string[]>([]);
   const { playMessageAudio } = useTextToSpeech();
   
   // Fetch conversation script data when component mounts
@@ -32,7 +33,7 @@ export default function useChat(conversationId: string, initialProgress: number)
           
           // Set currentStep and sentenceStructures from the conversation script
           setCurrentStep(conversationScript.currentStep);
-          setSentenceStructure(conversationScript.sentenceStructures);
+          setSentenceStructure(conversationScript.sentenceStructures ?? null);
           
           console.log(`[useChat] Loaded conversation data - Step: ${conversationScript.currentStep}, Sentence Structures: ${conversationScript.sentenceStructures}`);
         } catch (error) {
@@ -49,6 +50,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     const fetchPrompt = async () => {
       try {
         setIsLoadingPrompt(true);
+        let newPrompt = null;
         
         // Check if it's an entrance test or a specific conversation
         if (conversationId === 'ENTRANCE_TEST') {
@@ -56,7 +58,7 @@ export default function useChat(conversationId: string, initialProgress: number)
           // Fetch entrance test prompt
           const account = useLocalUserStore.getState().getAccount();
           const entranceSystemPrompt = await getEntranceConversationPrompt(account);
-          setSystemPrompt(entranceSystemPrompt.data);
+          newPrompt = entranceSystemPrompt.data;
           console.log("[useChat] Entrance test prompt loaded");
         } else if (conversationId) {
           // Fetch prompt based on current step
@@ -66,7 +68,7 @@ export default function useChat(conversationId: string, initialProgress: number)
             if (sentenceStructures) {
               console.log(`[useChat] Step 3: Fetching role play script with sentenceStructures: ${sentenceStructures}`);
               const rolePlayPrompt = await getRolePlayConversationScript(conversationId, sentenceStructures);
-              setSystemPrompt(rolePlayPrompt.data);
+              newPrompt = rolePlayPrompt.data;
               console.log("[useChat] Role play prompt loaded");
             } else {
               console.log("[useChat] Cannot fetch role play script - sentenceStructures is null");
@@ -79,15 +81,21 @@ export default function useChat(conversationId: string, initialProgress: number)
             
             // Set system prompt based on current step
             if (currentStep === 1) {
-              setSystemPrompt(firstPrompt);
+              newPrompt = firstPrompt;
               console.log("[useChat] First prompt loaded");
             } else if (currentStep === 2) {
-              setSystemPrompt(secondPrompt);
+              newPrompt = secondPrompt;
               console.log("[useChat] Second prompt loaded");
             }
           }
         } else {
           throw new Error("No conversation ID provided");
+        }
+        
+        // Only update if we have a new prompt and it's different from the current one
+        if (newPrompt && newPrompt !== systemPrompt) {
+          console.log("[useChat] Setting new system prompt");
+          setSystemPrompt(newPrompt);
         }
       } catch (error) {
         console.error("[useChat] Error fetching prompt:", error);
@@ -97,7 +105,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     };
     
     fetchPrompt();
-  }, [conversationId, currentStep, sentenceStructures]);
+  }, []);
 
   // Update system prompt when step changes
   useEffect(() => {
@@ -106,13 +114,16 @@ export default function useChat(conversationId: string, initialProgress: number)
         try {
           // Only refetch if we already have system prompt set (to avoid duplicate initial fetch)
           if (systemPrompt) {
-            setIsLoadingPrompt(true);
+            // Set step changing state instead of isLoadingPrompt
+            setIsChangingStep(true);
+            
+            let newPrompt = null;
             
             if (currentStep === 3) {
               // For step 3, fetch role play conversation script
               if (sentenceStructures) {
                 const rolePlayPrompt = await getRolePlayConversationScript(conversationId, sentenceStructures);
-                setSystemPrompt(rolePlayPrompt.data);
+                newPrompt = rolePlayPrompt.data;
               }
             } else {
               // For step 1 and 2, use the regular conversation script
@@ -120,17 +131,24 @@ export default function useChat(conversationId: string, initialProgress: number)
               const {firstPrompt, secondPrompt} = conversationSystemPrompt.data;
               
               if (currentStep === 1) {
-                setSystemPrompt(firstPrompt);
+                newPrompt = firstPrompt;
               } else if (currentStep === 2) {
-                setSystemPrompt(secondPrompt);
+                newPrompt = secondPrompt;
               }
             }
             
-            setIsLoadingPrompt(false);
+            // Only update state if we have a new prompt that's different from the current one
+            if (newPrompt && newPrompt !== systemPrompt) {
+              console.log(`[useChat] Updating system prompt for step ${currentStep}`);
+              setSystemPrompt(newPrompt);
+            }
+            
+            // Reset step changing state
+            setIsChangingStep(false);
           }
         } catch (error) {
           console.error("Error updating prompt for step change:", error);
-          setIsLoadingPrompt(false);
+          setIsChangingStep(false);
         }
       };
       
@@ -172,6 +190,10 @@ export default function useChat(conversationId: string, initialProgress: number)
     console.log(`[useChat] Sending chat message. History length: ${messageHistory.length}, Current step: ${currentStep}`);
     const responseContent = await sendChatMessage(messageHistory, apiKey, systemPrompt);
     console.log(`[useChat] Received response: ${responseContent.substring(0, 100)}...`);
+    
+    // Store raw response in state
+    setRawResponses(prev => [...prev, responseContent]);
+    //print raw response
     
     try {
       const parsedResponse = JSON.parse(responseContent);
@@ -218,7 +240,7 @@ export default function useChat(conversationId: string, initialProgress: number)
   }
 
   const sendMessage = async (message: string, onMessageReceived?: (message: Message) => Promise<void>) => {
-    if (!message.trim() || isLessonCompleted) return;
+    if (!message.trim() || isLessonCompleted || isChangingStep) return;
     
     try {
       setIsLoading(true);
@@ -226,14 +248,42 @@ export default function useChat(conversationId: string, initialProgress: number)
       
       // Add user message
       const userMessage: Message = {
+        
         message,
         role: "LEARNER"
       };
       
       setMessages(prev => [...prev, userMessage]);
       
-      // Get all messages including the new one
-      const allMessages = [...messages, userMessage];
+      // Create allMessages based on rawResponses and user messages from the state
+      // Extract user messages from the state messages
+      const userMessages = messages.filter(msg => msg.role === "LEARNER");
+      
+      // Interleave raw responses with user messages
+      const allMessages: Message[] = [];
+      
+      // Add raw responses with user messages in alternating order
+      // The number to iterate should be the maximum of the two arrays
+      const maxLength = Math.max(rawResponses.length, userMessages.length);
+      
+      for (let i = 0; i < maxLength; i++) {
+        // Add raw response if available
+        if (i < rawResponses.length) {
+          allMessages.push({
+            message: rawResponses[i],
+            role: "TEACHER"  // Using type assertion as RAW_RESPONSE is not part of the standard role types
+          });
+        }
+        
+        // Add user message if available
+        if (i < userMessages.length) {
+          allMessages.push(userMessages[i]);
+        }
+      }
+      
+      // Add the current user message at the end
+      allMessages.push(userMessage);
+      console.log("[useChat] All messages prepared for API call:", allMessages);
       
       // Call API to get response and parse it
       const { parsedResponse } = await fetchChatResponse(allMessages);
@@ -293,6 +343,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     sendMessage,
     isLessonCompleted,
     isLoadingPrompt,
+    isChangingStep,
     progress,
     setProgress,
     currentStep,

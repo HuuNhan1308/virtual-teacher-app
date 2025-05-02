@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
@@ -27,6 +27,7 @@ export default function Chat() {
     sendMessage,
     isLessonCompleted,
     isLoadingPrompt,
+    isChangingStep,
     progress: currentProgress,
   } = useChat(conversationId || 'ENTRANCE_TEST', progress ? parseInt(progress, 10) : 0);
 
@@ -51,8 +52,6 @@ export default function Chat() {
 
   // Scroll to bottom whenever messages change
   useEffect(() => {
-    console.log('conversationId', conversationId)
-    
     if (scrollViewRef.current) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -69,7 +68,8 @@ export default function Chat() {
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
-    if (!inputMessage.trim() || isLessonCompleted) return;
+    // Don't allow sending messages during step transitions
+    if (!inputMessage.trim() || isLessonCompleted || isChangingStep) return;
     
     const text = inputMessage;
     setInputMessage("");
@@ -83,7 +83,8 @@ export default function Chat() {
   // Xử lý khi người dùng dừng ghi âm
   const handleStopRecording = async () => {
     try {
-      if (!isRecording || isLessonCompleted) return;
+      // Don't allow recording during step transitions
+      if (!isRecording || isLessonCompleted || isChangingStep) return;
       
       const text = await stopRecording();
       
@@ -126,6 +127,20 @@ export default function Chat() {
     setShowMessageArea(!showMessageArea);
   };
 
+  // Memoize the WebView component to prevent unnecessary reloads
+  const memoizedWebView = useMemo(() => (
+    <WebView
+      source={{ uri: backendConfig.threeDModelUrl }}
+      mediaPlaybackRequiresUserAction={false}
+      startInLoadingState={true}
+      renderLoading={() => (
+        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
+          <ActivityIndicator size="large" color="#4F46E5" />
+        </View>
+      )}
+    />
+  ), [backendConfig.threeDModelUrl]); // Only re-create when the URL changes
+
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
       {/* Back Button */}
@@ -145,27 +160,19 @@ export default function Chat() {
 
       {/* Container chứa model 3D */}
       <View className={`flex-1 bg-white m-4 mt-2 mb-2 rounded-[20px] overflow-hidden shadow-lg relative`}>
-        {isLoadingPrompt ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#4F46E5" />
-            <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
-              Waiting for teachers join to class...
-            </Text>
-          </View>
-        ) : (
-          <View className="flex-1 w-full h-full">
-            <WebView
-              source={{ uri: backendConfig.threeDModelUrl }}
-              mediaPlaybackRequiresUserAction={false}
-              startInLoadingState={true}
-              renderLoading={() => (
-                <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
-                  <ActivityIndicator size="large" color="#4F46E5" />
-                </View>
-              )}
-            />
-          </View>
-        )}
+        <View className="flex-1 w-full h-full">
+          {memoizedWebView}
+          
+          {/* Overlay for initial loading */}
+          {isLoadingPrompt && (
+            <View className="absolute top-0 left-0 right-0 bottom-0 items-center justify-center bg-white bg-opacity-80">
+              <ActivityIndicator size="large" color="#4F46E5" />
+              <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
+                Waiting for teachers join to class...
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Chat Container */}
@@ -327,9 +334,9 @@ export default function Chat() {
 
             <TouchableOpacity 
               onPress={handleSend}
-              disabled={!inputMessage.trim() || isLoading || isLessonCompleted}
+              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep}
               className={`w-10 h-10 rounded-full items-center justify-center ${
-                !inputMessage.trim() || isLoading || isLessonCompleted ? 'bg-gray-300' : 'bg-blue-500'
+                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep ? 'bg-gray-300' : 'bg-blue-500'
               }`}
             >
               {isLoading ? (
@@ -344,4 +351,3 @@ export default function Chat() {
     </SafeAreaView>
   );
 }
- 
