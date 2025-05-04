@@ -7,7 +7,7 @@ export const addInteraction = async (interactionRequestModel: InteractionRequest
   try {
     const token = useAuthStore.getState().token;
 
-    console.log(interactionRequestModel);
+    console.log("[addInteraction] interactionRequestModel", interactionRequestModel);
     const response = await httpRequest.post(
       `/interaction/addInteraction`,
       interactionRequestModel,

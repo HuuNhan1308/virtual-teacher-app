@@ -82,3 +82,37 @@ export const getRolePlayConversationScript = async (
   }
 }
 
+export const updateConversation = async (
+  conversationId: string,
+  updateData: {
+    currentStep?: number;
+    sentenceStructures?: string;
+  }
+): Promise<ApiResponse<ConversationScript>> => {
+  // Check that at least one property is provided
+  if (Object.keys(updateData).length === 0) {
+    throw new Error("At least one of currentStep or sentenceStructures must be provided");
+  }
+
+  try {
+    const token = useAuthStore.getState().token;
+    const response = await httpRequest.put(
+      `/conversation/updateConversation`,
+      {
+        conversationId,
+        ...updateData
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    ) as ApiResponse<ConversationScript>;
+
+    return response;
+  } catch (error) {
+    console.error("Error updating conversation:", error);
+    throw new Error("Failed to update conversation");
+  }
+}
+

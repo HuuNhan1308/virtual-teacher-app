@@ -26,25 +26,6 @@ export default function useTextToSpeech() {
   };
 
   /**
-   * Generates audio and lipsync data for a text string
-   */
-  async function generateAudio(text: string, name: string): Promise<{ 
-    parts: AudioProcessingResult[];
-    totalParts: number
-  }> {
-    const { account } = useLocalUserStore.getState();
-    const voice = account.profile?.virtualTeacher?.code || "alloy";
-
-    // Get audio and lipsync URLs from service
-    const response = await textToSpeech(text, voice, name);
-    
-    return {
-      parts: response.parts,
-      totalParts: response.totalParts,
-    };
-  }
-
-  /**
    * Stops any active playback and resets playback state
    */
   async function stopPlayback() {
@@ -85,7 +66,6 @@ export default function useTextToSpeech() {
         console.log("Fetched audio URLs:", audioUrls);
         console.log("Fetched lipsync URLs:", lipSyncUrls);
       } else {
-        const { parts, totalParts } = await generateAudio(message.message || '', messageId);
         
         // Cập nhật audioSegments cho message
         if (currentMessage.current) {

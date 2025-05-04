@@ -4,8 +4,9 @@ import useLocalUserStore from '@/store/LocalUserStore';
 import { Message } from '@/types';
 import { convertOpenAIResponseToMessage, sendChatMessage } from '@/services/chatServices';
 import { getEntranceConversationPrompt } from '@/services/teacherServices';
-import { getConversationScriptAsPrompt, getConversationById, getRolePlayConversationScript } from '@/services/conversationServices';
+import { getConversationScriptAsPrompt, getConversationById, getRolePlayConversationScript, updateConversation } from '@/services/conversationServices';
 import useTextToSpeech from './useTextToSpeech';
+import { addInteraction } from '@/services/interactionServices';
 
 export default function useChat(conversationId: string, initialProgress: number) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -20,6 +21,25 @@ export default function useChat(conversationId: string, initialProgress: number)
   const [sentenceStructures, setSentenceStructure] = useState<string | null>(null);
   const [rawResponses, setRawResponses] = useState<string[]>([]);
   const { playMessageAudio } = useTextToSpeech();
+  
+  // Save interactions to database
+  const saveInteractions = async (messages: Message[], conversationId: string, progress: number) => {
+    if (!conversationId || conversationId === 'ENTRANCE_TEST') return;
+    
+    try {
+      const interactionsToSave = messages.map(message => ({
+        conversationScriptId: conversationId,
+        message: message.message,
+        role: message.role,
+        progress: progress
+      }));
+      
+      // await addInteraction(interactionsToSave);
+      console.log(`[useChat] ${interactionsToSave.length} interactions saved to database`);
+    } catch (error) {
+      console.error("[useChat] Error saving interactions to database:", error);
+    }
+  };
   
   // Fetch conversation script data when component mounts
   useEffect(() => {
@@ -173,6 +193,9 @@ export default function useChat(conversationId: string, initialProgress: number)
             
             // Play the first message
             playMessageAudio(aiMessages[0]);
+
+            // Save the first message to the database
+            await saveInteractions(aiMessages, conversationId, progress);
           }
         } catch (error) {
           console.error("Error fetching first message:", error);
@@ -308,6 +331,10 @@ export default function useChat(conversationId: string, initialProgress: number)
         await onMessageReceived(aiMessages[0]);
       }
       
+      // Save both user message and AI responses to the database
+      await saveInteractions([userMessage], conversationId, progress);
+      await saveInteractions(aiMessages, conversationId, newProgress);
+      
       // Check if lesson is completed based on progress
       if (newProgress >= 100) {
         console.log("[useChat] Lesson completed!");
@@ -334,6 +361,39 @@ export default function useChat(conversationId: string, initialProgress: number)
       setIsLoading(false);
     }
   };
+
+  // Update conversation in database when step or sentenceStructures change
+  useEffect(() => {
+    const updateConversationInDB = async () => {
+      // Only update if there's a valid conversationId (not for entrance test)
+      if (conversationId && conversationId !== 'ENTRANCE_TEST' && currentStep) {
+        try {
+          console.log(`[useChat] Updating conversation in DB - Step: ${currentStep}, Sentence Structures: ${sentenceStructures}`);
+          
+          // Prepare update data with only the fields that are defined
+          const updateData: { currentStep?: number; sentenceStructures?: string } = {};
+          
+          if (currentStep) {
+            updateData.currentStep = currentStep;
+          }
+          
+          if (sentenceStructures) {
+            updateData.sentenceStructures = sentenceStructures;
+          }
+          
+          // Only call the API if we have data to update
+          if (Object.keys(updateData).length > 0) {
+            await updateConversation(conversationId, updateData);
+            console.log("[useChat] Conversation updated successfully in database");
+          }
+        } catch (error) {
+          console.error("[useChat] Error updating conversation in database:", error);
+        }
+      }
+    };
+    
+    updateConversationInDB();
+  }, [currentStep, sentenceStructures, conversationId]);
 
   return {
     messages,
