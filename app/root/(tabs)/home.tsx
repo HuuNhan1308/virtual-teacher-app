@@ -13,7 +13,7 @@ import React from "react";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { getMyAccount } from "@/services/userServices";
+import { getMyAccount, getStreak } from "@/services/userServices";
 import { Account } from "@/types";
 import {
   GreetingSection,
@@ -27,16 +27,32 @@ const Home = () => {
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [streak, setStreak] = useState(0);
 
   // Animation values
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
 
   useEffect(() => {
-    const fetchProfile = async () => {
+    const fetchData = async () => {
       try {
-        const response = await getMyAccount();
-        setAccount(response.data);
+   
+        // Fetch streak data
+        try {
+          // Fetch account data
+          const accountResponse = await getMyAccount();
+          if (accountResponse.statusCode === 200) {
+            setAccount(accountResponse.data);
+          }
+
+          // Fetch streak data
+          const streakResponse = await getStreak();
+          console.log('streakResponse', streakResponse)
+            setStreak(streakResponse?.data?.streak || 0);
+        } catch (streakErr) {
+          console.error("Streak Fetch Error:", streakErr);
+          // Don't set an error for the whole page, just default to 0 streak
+        }
 
         // Start animation once data is loaded
         Animated.parallel([
@@ -59,7 +75,7 @@ const Home = () => {
       }
     };
 
-    fetchProfile();
+    fetchData();
   }, []);
 
   if (loading) {
@@ -116,7 +132,8 @@ const Home = () => {
           <LearningStatusSection 
             account={account} 
             fadeAnim={fadeAnim} 
-            slideAnim={slideAnim} 
+            slideAnim={slideAnim}
+            streak={streak}
           />
 
           {/* Topics to Practice Section */}
