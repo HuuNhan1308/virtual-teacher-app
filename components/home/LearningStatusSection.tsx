@@ -7,59 +7,9 @@ type LearningStatusSectionProps = {
   account: Account;
   fadeAnim: Animated.Value;
   slideAnim: Animated.Value;
-  streak: number;
 };
 
-const LearningStatusSection = ({ account, fadeAnim, slideAnim, streak }: LearningStatusSectionProps) => {
-  const getStreakMessage = () => {
-    if (streak === 0) {
-      return "Start your learning journey today!";
-    } else if (streak === 1) {
-      return "Great start! Keep going tomorrow!";
-    } else if (streak >= 2 && streak <= 6) {
-      return `Amazing! Keep your ${streak}-day streak going!`;
-    } else if (streak >= 7) {
-      return `Incredible! You're on a ${streak}-day streak! 🔥`;
-    }
-    return "";
-  };
-
-  const getStreakColor = () => {
-    if (streak === 0) {
-      return "text-orange-700";
-    } else if (streak === 1) {
-      return "text-purple-700";
-    } else if (streak >= 2 && streak <= 6) {
-      return "text-purple-800";
-    } else {
-      return "text-purple-900";
-    }
-  };
-
-  const getStreakBgColor = () => {
-    if (streak === 0) {
-      return "bg-purple-50";
-    } else if (streak === 1) {
-      return "bg-purple-100";
-    } else if (streak >= 2 && streak <= 6) {
-      return "bg-purple-100";
-    } else {
-      return "bg-purple-200";
-    }
-  };
-
-  const getStreakBorderColor = () => {
-    if (streak === 0) {
-      return "border-purple-100";
-    } else if (streak === 1) {
-      return "border-purple-200";
-    } else if (streak >= 2 && streak <= 6) {
-      return "border-purple-300";
-    } else {
-      return "border-purple-400";
-    }
-  };
-  
+const LearningStatusSection = ({ account, fadeAnim, slideAnim }: LearningStatusSectionProps) => {
   return (
     <Animated.View
       style={{
@@ -119,23 +69,16 @@ const LearningStatusSection = ({ account, fadeAnim, slideAnim, streak }: Learnin
           </View>
         </View>
 
-        <View className={`flex-1 p-4 border rounded-xl ${getStreakBorderColor()} ${getStreakBgColor()}`}>
+        <View className="flex-1 p-4 border border-purple-100 rounded-xl bg-purple-50">
           <Text className="mb-2 text-base text-purple-700 font-JakartaSemiBold">
             Streak
           </Text>
           <View className="flex-row items-center justify-center">
-            <Ionicons 
-              name="flame" 
-              size={streak >= 7 ? 24 : 20} 
-              color={streak > 0 ? (streak >= 7 ? "#7C3AED" : "#8B5CF6") : "#9CA3AF"} 
-            />
-            <Text className={`ml-1 text-xl ${getStreakColor()} font-JakartaBold`}>
-              {streak} {streak === 1 ? "day" : "days"}
+            <Ionicons name="flame" size={20} color="#8B5CF6" />
+            <Text className="ml-1 text-xl text-purple-800 font-JakartaBold">
+              3 days
             </Text>
           </View>
-          <Text className="mt-2 text-xs text-center text-gray-600 font-JakartaRegular">
-            {getStreakMessage()}
-          </Text>
         </View>
       </View>
     </Animated.View>

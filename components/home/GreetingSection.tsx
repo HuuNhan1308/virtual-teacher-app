@@ -35,7 +35,7 @@ const GreetingSection = ({ account, fadeAnim, slideAnim }: GreetingSectionProps)
         </View>
 
         <TouchableOpacity
-          onPress={() => router.push("/profile")}
+          onPress={() => router.push("/(tabs)/profile")}
           className="items-center justify-center rounded-full shadow-md w-14 h-14"
           style={{ backgroundColor: "rgba(219, 234, 254, 0.9)" }}
         >
