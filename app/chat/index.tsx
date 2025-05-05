@@ -244,6 +244,41 @@ export default function Chat() {
               source={{ uri: backendConfig.threeDModelUrl }}
               mediaPlaybackRequiresUserAction={false}
               startInLoadingState={true}
+              // injectedJavaScript={`
+              //   (function() {
+              //     const consoleLog = window.console.log;
+              //     const consoleError = window.console.error;
+              //     const consoleWarn = window.console.warn;
+
+              //     window.console.log = function(...args) {
+              //       consoleLog(...args);
+              //       window.ReactNativeWebView.postMessage('LOG: ' + JSON.stringify(args));
+              //     };
+
+              //     window.console.error = function(...args) {
+              //       consoleError(...args);
+              //       window.ReactNativeWebView.postMessage('ERROR: ' + JSON.stringify(args));
+              //     };
+
+              //     window.console.warn = function(...args) {
+              //       consoleWarn(...args);
+              //       window.ReactNativeWebView.postMessage('WARN: ' + JSON.stringify(args));
+              //     };
+
+              //     window.onerror = function(message, source, lineno, colno, error) {
+              //       window.ReactNativeWebView.postMessage('UNCAUGHT ERROR: ' + JSON.stringify({message, source, lineno, colno}));
+              //       return true;
+              //     };
+              //   })();
+              //   true;
+              // `}
+              // onError={(syntheticEvent) => {
+              //   const { nativeEvent } = syntheticEvent;
+              //   console.error('WebView error: ', nativeEvent);
+              // }}
+              // onMessage={(event) => {
+              //   console.log('WebView message: ', event.nativeEvent.data);
+              // }}
               renderLoading={() => (
                 <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
                   <ActivityIndicator size="large" color="#4F46E5" />
