@@ -34,7 +34,7 @@ export default function useChat(conversationId: string, initialProgress: number)
         progress: progress
       }));
       
-      // await addInteraction(interactionsToSave);
+      await addInteraction(interactionsToSave);
       console.log(`[useChat] ${interactionsToSave.length} interactions saved to database`);
     } catch (error) {
       console.error("[useChat] Error saving interactions to database:", error);

@@ -11,6 +11,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { EvaluationMessage } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
+import useSocket from "@/hooks/useSocket";
 
 export default function Chat() {
   const router = useRouter();
@@ -18,6 +19,32 @@ export default function Chat() {
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
+  
+  // Initialize socket connection
+  const { isConnected, emit } = useSocket({
+    url: backendConfig.wsUrl,
+    events: {
+      'userJoined': (data) => {
+        console.log('User joined room:', data);
+      },
+      'userLeft': (data) => {
+        console.log('User left room:', data);
+      }
+    }
+  });
+
+  // Join room when socket is connected and conversationId is available
+  useEffect(() => {
+    if (isConnected && conversationId) {
+      console.log(`Joining room: ${conversationId}`);
+      emit('joinRoom', { roomId: conversationId });
+      
+      // Return cleanup function to leave room when component unmounts
+      return () => {
+        emit('leaveRoom', { roomId: conversationId });
+      };
+    }
+  }, [isConnected, conversationId]);
   
   const { 
     messages, 
@@ -130,7 +157,7 @@ export default function Chat() {
   // Memoize the WebView component to prevent unnecessary reloads
   const memoizedWebView = useMemo(() => (
     <WebView
-      source={{ uri: backendConfig.threeDModelUrl }}
+      source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
       mediaPlaybackRequiresUserAction={false}
       startInLoadingState={true}
       renderLoading={() => (
