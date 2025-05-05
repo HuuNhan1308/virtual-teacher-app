@@ -20,7 +20,6 @@ export default function useChat(conversationId: string, initialProgress: number)
   const [currentStep, setCurrentStep] = useState<number | undefined>(1);
   const [sentenceStructures, setSentenceStructure] = useState<string | null>(null);
   const [rawResponses, setRawResponses] = useState<string[]>([]);
-  const { playMessageAudio } = useTextToSpeech();
   
   // Save interactions to database
   const saveInteractions = async (messages: Message[], conversationId: string, progress: number) => {
@@ -189,12 +188,6 @@ export default function useChat(conversationId: string, initialProgress: number)
           const aiMessages = convertOpenAIResponseToMessage(firstMessage.parsedResponse, conversationId);
           
           if (aiMessages && aiMessages.length > 0) {
-            setMessages(aiMessages);
-            
-            // Play the first message
-            playMessageAudio(aiMessages[0]);
-
-            // Save the first message to the database
             await saveInteractions(aiMessages, conversationId, progress);
           }
         } catch (error) {
@@ -216,8 +209,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     
     // Store raw response in state
     setRawResponses(prev => [...prev, responseContent]);
-    //print raw response
-    
+
     try {
       const parsedResponse = JSON.parse(responseContent);
       console.log("[useChat] Parsed response:", parsedResponse);
@@ -271,7 +263,6 @@ export default function useChat(conversationId: string, initialProgress: number)
       
       // Add user message
       const userMessage: Message = {
-        
         message,
         role: "LEARNER"
       };
@@ -323,14 +314,6 @@ export default function useChat(conversationId: string, initialProgress: number)
       const aiMessages = convertOpenAIResponseToMessage(parsedResponse, conversationId);
       console.log(`[useChat] Received ${aiMessages.length} AI messages`);
       
-      // Add all AI messages to the chat
-      setMessages(prev => [...prev, ...aiMessages]);
-      
-      // Call the callback if provided with the first AI message
-      if (onMessageReceived && aiMessages.length > 0) {
-        await onMessageReceived(aiMessages[0]);
-      }
-      
       // Save both user message and AI responses to the database
       await saveInteractions([userMessage], conversationId, progress);
       await saveInteractions(aiMessages, conversationId, newProgress);
@@ -362,16 +345,16 @@ export default function useChat(conversationId: string, initialProgress: number)
     }
   };
 
-  // Update conversation in database when step or sentenceStructures change
+  // Update conversation in database when step, sentenceStructures, or rawResponses change
   useEffect(() => {
     const updateConversationInDB = async () => {
       // Only update if there's a valid conversationId (not for entrance test)
       if (conversationId && conversationId !== 'ENTRANCE_TEST' && currentStep) {
         try {
-          console.log(`[useChat] Updating conversation in DB - Step: ${currentStep}, Sentence Structures: ${sentenceStructures}`);
+          console.log(`[useChat] Updating conversation in DB - Step: ${currentStep}, Sentence Structures: ${sentenceStructures}, Raw Responses: ${rawResponses.length > 0 ? 'Available' : 'None'}`);
           
           // Prepare update data with only the fields that are defined
-          const updateData: { currentStep?: number; sentenceStructures?: string } = {};
+          const updateData: { currentStep?: number; sentenceStructures?: string; raw_response?: string[] } = {};
           
           if (currentStep) {
             updateData.currentStep = currentStep;
@@ -379,6 +362,10 @@ export default function useChat(conversationId: string, initialProgress: number)
           
           if (sentenceStructures) {
             updateData.sentenceStructures = sentenceStructures;
+          }
+          
+          if (rawResponses.length > 0) {
+            updateData.raw_response = rawResponses;
           }
           
           // Only call the API if we have data to update
@@ -393,10 +380,11 @@ export default function useChat(conversationId: string, initialProgress: number)
     };
     
     updateConversationInDB();
-  }, [currentStep, sentenceStructures, conversationId]);
+  }, [currentStep, sentenceStructures, rawResponses, conversationId]);
 
   return {
     messages,
+    setMessages,
     isLoading,
     showTextInput,
     setShowTextInput,

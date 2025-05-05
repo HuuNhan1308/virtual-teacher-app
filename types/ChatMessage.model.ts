@@ -2,8 +2,6 @@ import { Interaction } from "./DB/Interaction.model";
 
 export interface Message extends Interaction {
   translation?: string;
-
-  audioSegmentsLoaded?: boolean;
 };
 
 export interface OpenAIResponse {

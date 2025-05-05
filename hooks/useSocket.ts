@@ -57,7 +57,7 @@ const useSocket = ({ url, events = {} }: UseSocketProps) => {
     // Register custom event handlers
     Object.entries(events).forEach(([event, handler]) => {
       socketInstance.on(event, (data) => {
-        console.log(`Socket event '${event}' received:`, data);
+        // console.log(`Socket event '${event}' received:`, data);
         handler(data);
       });
     });

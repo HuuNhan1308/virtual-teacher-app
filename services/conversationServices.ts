@@ -87,6 +87,7 @@ export const updateConversation = async (
   updateData: {
     currentStep?: number;
     sentenceStructures?: string;
+    raw_response?: string[];
   }
 ): Promise<ApiResponse<ConversationScript>> => {
   // Check that at least one property is provided

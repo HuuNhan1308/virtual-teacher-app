@@ -6,9 +6,9 @@ import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
 import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
 import useLocalUserStore from "@/store/LocalUserStore";
-import { Message } from "@/components";
+import { Message as MessageComponent } from "@/components";
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { EvaluationMessage } from '@/types';
+import { EvaluationMessage, Message } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
 import useSocket from "@/hooks/useSocket";
@@ -24,11 +24,9 @@ export default function Chat() {
   const { isConnected, emit } = useSocket({
     url: backendConfig.wsUrl,
     events: {
-      'userJoined': (data) => {
-        console.log('User joined room:', data);
-      },
-      'userLeft': (data) => {
-        console.log('User left room:', data);
+      'display-message': (message: Message) => {
+        console.log('[Chat] New message:', message);
+        setMessages(prevMessages => [...prevMessages, message]);
       }
     }
   });
@@ -36,18 +34,15 @@ export default function Chat() {
   // Join room when socket is connected and conversationId is available
   useEffect(() => {
     if (isConnected && conversationId) {
-      console.log(`Joining room: ${conversationId}`);
-      emit('joinRoom', { roomId: conversationId });
-      
-      // Return cleanup function to leave room when component unmounts
-      return () => {
-        emit('leaveRoom', { roomId: conversationId });
-      };
+      // Join the conversation room
+      console.log(`Joining conversation: ${conversationId}`);
+      emit('join', { conversationId });
     }
   }, [isConnected, conversationId]);
   
   const { 
-    messages, 
+    messages,
+    setMessages,
     isLoading, 
     showTextInput, 
     setShowTextInput,
@@ -235,7 +230,7 @@ export default function Chat() {
             }}
           >
             {messages.map((message) => (
-              <Message
+              <MessageComponent
                 key={message.id}
                 message={message}
                 onPlay={message.role === 'TEACHER' ? playMessageAudio : undefined}
