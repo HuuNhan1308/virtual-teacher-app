@@ -1,11 +1,8 @@
 import { useState, useEffect } from 'react';
 import useAPIKeyStore from '@/store/APIKeyStore';
-import useLocalUserStore from '@/store/LocalUserStore';
 import { Message } from '@/types';
 import { convertOpenAIResponseToMessage, sendChatMessage } from '@/services/chatServices';
-import { getEntranceConversationPrompt } from '@/services/teacherServices';
 import { getConversationScriptAsPrompt, getConversationById, getRolePlayConversationScript, updateConversation } from '@/services/conversationServices';
-import useTextToSpeech from './useTextToSpeech';
 import { addInteraction } from '@/services/interactionServices';
 
 export default function useChat(conversationId: string, initialProgress: number) {
@@ -23,7 +20,7 @@ export default function useChat(conversationId: string, initialProgress: number)
   
   // Save interactions to database
   const saveInteractions = async (messages: Message[], conversationId: string, progress: number) => {
-    if (!conversationId || conversationId === 'ENTRANCE_TEST') return;
+    if (!conversationId) return;
     
     try {
       const interactionsToSave = messages.map(message => ({
@@ -43,8 +40,7 @@ export default function useChat(conversationId: string, initialProgress: number)
   // Fetch conversation script data when component mounts
   useEffect(() => {
     const fetchConversationScript = async () => {
-      // Only fetch if not entrance test and conversationId exists
-      if (conversationId && conversationId !== 'ENTRANCE_TEST') {
+      if (conversationId) {
         try {
           console.log(`[useChat] Fetching conversation script for ID: ${conversationId}`);
           const response = await getConversationById(conversationId);
@@ -71,15 +67,7 @@ export default function useChat(conversationId: string, initialProgress: number)
         setIsLoadingPrompt(true);
         let newPrompt = null;
         
-        // Check if it's an entrance test or a specific conversation
-        if (conversationId === 'ENTRANCE_TEST') {
-          console.log("[useChat] Fetching entrance test prompt");
-          // Fetch entrance test prompt
-          const account = useLocalUserStore.getState().getAccount();
-          const entranceSystemPrompt = await getEntranceConversationPrompt(account);
-          newPrompt = entranceSystemPrompt.data;
-          console.log("[useChat] Entrance test prompt loaded");
-        } else if (conversationId) {
+        if (conversationId) {
           // Fetch prompt based on current step
           console.log(`[useChat] Fetching prompt for step ${currentStep}`);
           if (currentStep === 3) {
@@ -128,7 +116,7 @@ export default function useChat(conversationId: string, initialProgress: number)
 
   // Update system prompt when step changes
   useEffect(() => {
-    if (conversationId && conversationId !== 'ENTRANCE_TEST' && currentStep) {
+    if (conversationId && currentStep) {
       const updateSystemPrompt = async () => {
         try {
           // Only refetch if we already have system prompt set (to avoid duplicate initial fetch)
@@ -273,7 +261,7 @@ export default function useChat(conversationId: string, initialProgress: number)
       // Extract user messages from the state messages
       const userMessages = messages.filter(msg => msg.role === "LEARNER");
       
-      // Interleave raw responses with user messages
+      // Interleave raw responses with user messages in alternating order
       const allMessages: Message[] = [];
       
       // Add raw responses with user messages in alternating order
@@ -348,8 +336,8 @@ export default function useChat(conversationId: string, initialProgress: number)
   // Update conversation in database when step, sentenceStructures, or rawResponses change
   useEffect(() => {
     const updateConversationInDB = async () => {
-      // Only update if there's a valid conversationId (not for entrance test)
-      if (conversationId && conversationId !== 'ENTRANCE_TEST' && currentStep) {
+      // Only update if there's a valid conversationId
+      if (conversationId && currentStep) {
         try {
           console.log(`[useChat] Updating conversation in DB - Step: ${currentStep}, Sentence Structures: ${sentenceStructures}, Raw Responses: ${rawResponses.length > 0 ? 'Available' : 'None'}`);
           

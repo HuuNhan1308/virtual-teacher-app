@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from "react";
 import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
+import useEntranceTestChat from "@/hooks/useEntranceTestChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
 import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
@@ -19,6 +20,11 @@ export default function Chat() {
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
+  const initialProgress = progress ? parseInt(progress, 10) : 0;
+  const isEntranceTest = conversationId === 'ENTRANCE_TEST';
+  
+  // Generate a unique timestamp for entrance test
+  const entranceTestTimestamp = useMemo(() => Date.now(), []);
   
   // Initialize socket connection
   const { isConnected, emit } = useSocket({
@@ -27,6 +33,14 @@ export default function Chat() {
       'display-message': (message: Message) => {
         console.log('[Chat] New message:', message);
         setMessages(prevMessages => [...prevMessages, message]);
+      },
+      'display-entrance-interaction': (data: { message: string, id: string }) => {
+        console.log('[Chat] New entrance interaction:', data);
+        setMessages(prevMessages => [...prevMessages, {
+          id: data.id,
+          message: data.message,
+          role: 'TEACHER'
+        }]);
       }
     }
   });
@@ -34,12 +48,24 @@ export default function Chat() {
   // Join room when socket is connected and conversationId is available
   useEffect(() => {
     if (isConnected && conversationId) {
+      // For entrance test, create a unique room ID with timestamp
+      const roomId = isEntranceTest 
+        ? `ENTRANCE_TEST_${entranceTestTimestamp}`
+        : conversationId;
+        
       // Join the conversation room
-      console.log(`Joining conversation: ${conversationId}`);
-      emit('join', { conversationId });
+      console.log(`Joining conversation: ${roomId}`);
+      emit('join', { conversationId: roomId });
     }
-  }, [isConnected, conversationId]);
+  }, [isConnected, conversationId, isEntranceTest, entranceTestTimestamp]);
   
+  // Use different hooks based on whether it's an entrance test or not
+  const entranceTestChat = isEntranceTest 
+    ? useEntranceTestChat(`ENTRANCE_TEST_${entranceTestTimestamp}`, initialProgress) 
+    : null;
+  const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
+  
+  // Select the appropriate chat hook
   const { 
     messages,
     setMessages,
@@ -51,7 +77,7 @@ export default function Chat() {
     isLoadingPrompt,
     isChangingStep,
     progress: currentProgress,
-  } = useChat(conversationId || 'ENTRANCE_TEST', progress ? parseInt(progress, 10) : 0);
+  } = isEntranceTest ? entranceTestChat! : regularChat!;
 
   const {
     englishLevel,
@@ -150,18 +176,25 @@ export default function Chat() {
   };
 
   // Memoize the WebView component to prevent unnecessary reloads
-  const memoizedWebView = useMemo(() => (
-    <WebView
-      source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
-      mediaPlaybackRequiresUserAction={false}
-      startInLoadingState={true}
-      renderLoading={() => (
-        <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
-          <ActivityIndicator size="large" color="#4F46E5" />
-        </View>
-      )}
-    />
-  ), [backendConfig.threeDModelUrl]); // Only re-create when the URL changes
+  const memoizedWebView = useMemo(() => {
+    // For entrance test, use the same timestamp to match the socket room
+    const webViewUri = isEntranceTest 
+      ? `${backendConfig.threeDModelUrl}/sage/ENTRANCE_TEST_${entranceTestTimestamp}`
+      : `${backendConfig.threeDModelUrl}/sage/${conversationId}`;
+      
+    return (
+      <WebView
+        source={{ uri: webViewUri }}
+        mediaPlaybackRequiresUserAction={false}
+        startInLoadingState={true}
+        renderLoading={() => (
+          <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
+            <ActivityIndicator size="large" color="#4F46E5" />
+          </View>
+        )}
+      />
+    );
+  }, [backendConfig.threeDModelUrl, conversationId, isEntranceTest, entranceTestTimestamp]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
@@ -169,8 +202,8 @@ export default function Chat() {
       <View className="flex-row items-center justify-between px-4 py-2">
         <TouchableOpacity
           onPress={() => router.replace({
-            pathname: "/lesson-detail",
-            params: {
+            pathname: isEntranceTest ? "/" : "/lesson-detail",
+            params: isEntranceTest ? {} : {
               lessonId: lessonId
             }
           })}
@@ -201,7 +234,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">{lesssonTitle}</Text>
+          <Text className="font-medium text-lg text-gray-800">{isEntranceTest ? "Entrance Test" : lesssonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -247,12 +280,12 @@ export default function Chat() {
         {isLessonCompleted ? (
           <View className="p-4 border-t border-gray-200 bg-blue-50">
             <Text className="text-center font-medium text-lg mb-3 text-blue-800">
-              {conversationId === 'ENTRANCE_TEST' 
+              {isEntranceTest 
                 ? "Congratulations! You have completed the test." 
                 : "Congratulations! You have completed the lesson."}
             </Text>
             
-            {conversationId === 'ENTRANCE_TEST' ? (
+            {isEntranceTest ? (
               // Show evaluation and registration UI for entrance test
               <>
                 {!englishLevel ? (

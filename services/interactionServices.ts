@@ -1,7 +1,7 @@
 import * as httpRequest from "@/lib/httpRequest";
 import { ApiResponse } from "@/types/ApiResponse.model";
 import useAuthStore from "@/store/AuthStore";
-import { Interaction, InteractionRequestModel } from "@/types";
+import { Interaction, InteractionRequestModel, EntranceAudioLipsyncRequest } from "@/types";
 
 export const addInteraction = async (interactionRequestModel: InteractionRequestModel[]): Promise<ApiResponse<any>> => {
   try {
@@ -41,6 +41,22 @@ export const getInteractions = async (conversationScriptId: string): Promise<Api
   } catch (error) {
     console.error("Error getting interactions:", error);
     throw new Error("Failed to get interactions");
+  }
+};
+
+export const createEntranceAudioLipsync = async (
+  request: EntranceAudioLipsyncRequest
+): Promise<ApiResponse<void>> => {
+  try {
+    const response = await httpRequest.post(
+      `/interaction/createAudioLipsyncEntranceInteraction`,
+      request
+    ) as ApiResponse<void>;
+
+    return response;
+  } catch (error) {
+    console.error("Error creating audio/lipsync for entrance test:", error);
+    throw new Error("Failed to create audio/lipsync for entrance test");
   }
 };
 
