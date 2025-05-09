@@ -5,7 +5,7 @@ import { Message as MessageType } from '@/types';
 
 interface MessageProps {
   message: MessageType;
-  onPlay?: (message: MessageType, format?: string) => void;
+  onPlay?: (message: MessageType) => void;
   onStop?: () => void;
   isPlaying?: boolean;
 }

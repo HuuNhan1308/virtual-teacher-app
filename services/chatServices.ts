@@ -46,7 +46,10 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
       messages: formattedMessages,
     });
 
+    // log the message also include the completion
+    console.log("systemPrompt", systemPrompt);
     console.log("formattedMessages", formattedMessages);
+    console.log("completion", completion);
 
     const content = completion.choices[0]?.message?.content || "";
     return content;

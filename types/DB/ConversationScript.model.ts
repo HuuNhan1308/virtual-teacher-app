@@ -5,4 +5,5 @@ export interface ConversationScript extends BaseModel {
     progress: number;
     currentStep?: number;
     sentenceStructures?: string | null;
+    raw_response?: string[];
 }

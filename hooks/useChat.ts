@@ -3,7 +3,7 @@ import useAPIKeyStore from '@/store/APIKeyStore';
 import { Message } from '@/types';
 import { convertOpenAIResponseToMessage, sendChatMessage } from '@/services/chatServices';
 import { getConversationScriptAsPrompt, getConversationById, getRolePlayConversationScript, updateConversation } from '@/services/conversationServices';
-import { addInteraction } from '@/services/interactionServices';
+import { addInteraction, addSingleInteraction, getInteractions } from '@/services/interactionServices';
 
 export default function useChat(conversationId: string, initialProgress: number) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -24,13 +24,15 @@ export default function useChat(conversationId: string, initialProgress: number)
     
     try {
       const interactionsToSave = messages.map(message => ({
-        conversationScriptId: conversationId,
         message: message.message,
-        role: message.role,
-        progress: progress
+        role: message.role
       }));
       
-      await addInteraction(interactionsToSave);
+      await addInteraction({
+        conversationScriptId: conversationId,
+        progress: progress,
+        interactions: interactionsToSave
+      });
       console.log(`[useChat] ${interactionsToSave.length} interactions saved to database`);
     } catch (error) {
       console.error("[useChat] Error saving interactions to database:", error);
@@ -39,7 +41,7 @@ export default function useChat(conversationId: string, initialProgress: number)
   
   // Fetch conversation script data when component mounts
   useEffect(() => {
-    const fetchConversationScript = async () => {
+    const fetchConversationData = async () => {
       if (conversationId) {
         try {
           console.log(`[useChat] Fetching conversation script for ID: ${conversationId}`);
@@ -49,74 +51,89 @@ export default function useChat(conversationId: string, initialProgress: number)
           // Set currentStep and sentenceStructures from the conversation script
           setCurrentStep(conversationScript.currentStep);
           setSentenceStructure(conversationScript.sentenceStructures ?? null);
+          setRawResponses(conversationScript.raw_response ?? []);
           
-          console.log(`[useChat] Loaded conversation data - Step: ${conversationScript.currentStep}, Sentence Structures: ${conversationScript.sentenceStructures}`);
+          console.log(`[useChat] Loaded conversation data - Step: ${conversationScript.currentStep}, Sentence Structures: ${conversationScript.sentenceStructures}, Raw Responses: ${conversationScript.raw_response && conversationScript.raw_response.length > 0 ? 'Available' : 'None'}`);
+          
+          // Fetch conversation interaction history
+          try {
+            const interactionsResponse = await getInteractions(conversationId);
+            const interactions = interactionsResponse.data;
+            
+            // Convert interactions to Message objects
+            if (interactions && interactions.length > 0) {
+              console.log(`[useChat] Loaded ${interactions.length} interactions from history`);
+              
+              const historyMessages = interactions.map(interaction => ({
+                id: interaction.id,
+                message: interaction.message,
+                role: interaction.role
+              }));
+              
+              // Set messages state with history
+              setMessages(historyMessages);
+            }
+          } catch (error) {
+            console.error("[useChat] Error fetching interaction history:", error);
+          }
+          
+          // Now that we have the current step, fetch the appropriate system prompt
+          try {
+            setIsLoadingPrompt(true);
+            let newPrompt = null;
+            
+            if (conversationScript.currentStep === 3) {
+              // For step 3, fetch role play conversation script if sentenceStructures is available
+              if (conversationScript.sentenceStructures) {
+                console.log(`[useChat] Step 3: Fetching role play script with sentenceStructures: ${conversationScript.sentenceStructures}`);
+                const rolePlayPrompt = await getRolePlayConversationScript(conversationId, conversationScript.sentenceStructures);
+                newPrompt = rolePlayPrompt.data;
+                console.log("[useChat] Role play prompt loaded");
+              } else {
+                console.log("[useChat] Cannot fetch role play script - sentenceStructures is null");
+              }
+            } else {
+              // For step 1 and 2, use the regular conversation script
+              console.log(`[useChat] Step ${conversationScript.currentStep}: Fetching conversation script`);
+              const conversationSystemPrompt = await getConversationScriptAsPrompt(conversationId);
+              const {firstPrompt, secondPrompt} = conversationSystemPrompt.data;
+              
+              // Set system prompt based on current step
+              if (conversationScript.currentStep === 1) {
+                newPrompt = firstPrompt;
+                console.log("[useChat] First prompt loaded");
+              } else if (conversationScript.currentStep === 2) {
+                newPrompt = secondPrompt;
+                console.log("[useChat] Second prompt loaded");
+              }
+            }
+            
+            // Only update if we have a new prompt
+            if (newPrompt) {
+              console.log("[useChat] Setting new system prompt");
+              setSystemPrompt(newPrompt);
+            }
+          } catch (error) {
+            console.error("[useChat] Error fetching prompt:", error);
+          } finally {
+            setIsLoadingPrompt(false);
+          }
+          
         } catch (error) {
           console.error("[useChat] Error fetching conversation script data:", error);
         }
       }
     };
     
-    fetchConversationScript();
+    fetchConversationData();
   }, [conversationId]);
-  
-  // Fetch conversation prompt when component mounts
-  useEffect(() => {
-    const fetchPrompt = async () => {
-      try {
-        setIsLoadingPrompt(true);
-        let newPrompt = null;
-        
-        if (conversationId) {
-          // Fetch prompt based on current step
-          console.log(`[useChat] Fetching prompt for step ${currentStep}`);
-          if (currentStep === 3) {
-            // For step 3, fetch role play conversation script if sentenceStructures is available
-            if (sentenceStructures) {
-              console.log(`[useChat] Step 3: Fetching role play script with sentenceStructures: ${sentenceStructures}`);
-              const rolePlayPrompt = await getRolePlayConversationScript(conversationId, sentenceStructures);
-              newPrompt = rolePlayPrompt.data;
-              console.log("[useChat] Role play prompt loaded");
-            } else {
-              console.log("[useChat] Cannot fetch role play script - sentenceStructures is null");
-            }
-          } else {
-            // For step 1 and 2, use the regular conversation script
-            console.log(`[useChat] Step ${currentStep}: Fetching conversation script`);
-            const conversationSystemPrompt = await getConversationScriptAsPrompt(conversationId);
-            const {firstPrompt, secondPrompt} = conversationSystemPrompt.data;
-            
-            // Set system prompt based on current step
-            if (currentStep === 1) {
-              newPrompt = firstPrompt;
-              console.log("[useChat] First prompt loaded");
-            } else if (currentStep === 2) {
-              newPrompt = secondPrompt;
-              console.log("[useChat] Second prompt loaded");
-            }
-          }
-        } else {
-          throw new Error("No conversation ID provided");
-        }
-        
-        // Only update if we have a new prompt and it's different from the current one
-        if (newPrompt && newPrompt !== systemPrompt) {
-          console.log("[useChat] Setting new system prompt");
-          setSystemPrompt(newPrompt);
-        }
-      } catch (error) {
-        console.error("[useChat] Error fetching prompt:", error);
-      } finally {
-        setIsLoadingPrompt(false);
-      }
-    };
-    
-    fetchPrompt();
-  }, []);
 
-  // Update system prompt when step changes
+  // Update system prompt when step changes DURING conversation (not initial load)
   useEffect(() => {
     if (conversationId && currentStep) {
+      // Skip if still in initial loading to avoid duplicate calls
+      if (isLoadingPrompt) return;
+      
       const updateSystemPrompt = async () => {
         try {
           // Only refetch if we already have system prompt set (to avoid duplicate initial fetch)
@@ -242,17 +259,25 @@ export default function useChat(conversationId: string, initialProgress: number)
     }
   }
 
-  const sendMessage = async (message: string, onMessageReceived?: (message: Message) => Promise<void>) => {
+  const sendMessage = async (message: string) => {
     if (!message.trim() || isLessonCompleted || isChangingStep) return;
     
     try {
       setIsLoading(true);
       console.log(`[useChat] Sending message: "${message}"`);
       
-      // Add user message
-      const userMessage: Message = {
-        message,
+      // Add user message using addSingleInteraction
+      const {data: userInteraction} = await addSingleInteraction({
+        conversationScriptId: conversationId,
+        message: message,
         role: "LEARNER"
+      });
+      
+      // Create user message from the returned interaction
+      const userMessage: Message = {
+        message: userInteraction.message,
+        role: userInteraction.role,
+        id: userInteraction.id
       };
       
       setMessages(prev => [...prev, userMessage]);
@@ -302,8 +327,7 @@ export default function useChat(conversationId: string, initialProgress: number)
       const aiMessages = convertOpenAIResponseToMessage(parsedResponse, conversationId);
       console.log(`[useChat] Received ${aiMessages.length} AI messages`);
       
-      // Save both user message and AI responses to the database
-      await saveInteractions([userMessage], conversationId, progress);
+      // Save AI responses to the database
       await saveInteractions(aiMessages, conversationId, newProgress);
       
       // Check if lesson is completed based on progress
@@ -324,10 +348,6 @@ export default function useChat(conversationId: string, initialProgress: number)
       
       setMessages(prev => [...prev, errorMsg]);
       
-      // Call callback with error message
-      if (onMessageReceived) {
-        await onMessageReceived(errorMsg);
-      }
     } finally {
       setIsLoading(false);
     }
@@ -368,7 +388,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     };
     
     updateConversationInDB();
-  }, [currentStep, sentenceStructures, rawResponses, conversationId]);
+  }, [currentStep, sentenceStructures, rawResponses]);
 
   return {
     messages,

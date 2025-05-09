@@ -107,7 +107,7 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
     }
   }
 
-  const sendMessage = async (message: string, onMessageReceived?: (message: Message) => Promise<void>) => {
+  const sendMessage = async (message: string) => {
     if (!message.trim() || isLessonCompleted) return;
     
     try {
@@ -195,11 +195,6 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
       };
       
       setMessages(prev => [...prev, errorMessage]);
-      
-      // Call callback with error message
-      if (onMessageReceived) {
-        await onMessageReceived(errorMessage);
-      }
     } finally {
       setIsLoading(false);
     }

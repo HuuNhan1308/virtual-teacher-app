@@ -88,11 +88,12 @@ export const updateConversation = async (
     currentStep?: number;
     sentenceStructures?: string;
     raw_response?: string[];
+    progress?: number;
   }
 ): Promise<ApiResponse<ConversationScript>> => {
   // Check that at least one property is provided
   if (Object.keys(updateData).length === 0) {
-    throw new Error("At least one of currentStep or sentenceStructures must be provided");
+    throw new Error("At least one of currentStep, sentenceStructures, or progress must be provided");
   }
 
   try {

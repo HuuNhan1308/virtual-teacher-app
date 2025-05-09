@@ -16,15 +16,12 @@ import useSocket from "@/hooks/useSocket";
 
 export default function Chat() {
   const router = useRouter();
-  const { conversationId, progress, lesssonTitle, lessonId } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string}>();
+  const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
   const initialProgress = progress ? parseInt(progress, 10) : 0;
-  const isEntranceTest = conversationId === 'ENTRANCE_TEST';
-  
-  // Generate a unique timestamp for entrance test
-  const entranceTestTimestamp = useMemo(() => Date.now(), []);
+
   
   // Initialize socket connection
   const { isConnected, emit } = useSocket({
@@ -33,35 +30,37 @@ export default function Chat() {
       'display-message': (message: Message) => {
         console.log('[Chat] New message:', message);
         setMessages(prevMessages => [...prevMessages, message]);
+        setCurrentPlayingId(message.id || null);
       },
-      'display-entrance-interaction': (data: { message: string, id: string }) => {
+      'display-entrance-interaction': (data: { message: string, id: string, conversationScriptId: string }) => {
         console.log('[Chat] New entrance interaction:', data);
         setMessages(prevMessages => [...prevMessages, {
           id: data.id,
           message: data.message,
-          role: 'TEACHER'
+          role: 'TEACHER',
+          conversationScriptId: data.conversationScriptId
         }]);
-      }
+        setCurrentPlayingId(data.id || null);
+      },
+      'finish-audio-lipsync': (data: { id: string }) => {
+        console.log('[Chat] Finished playing');
+        resetPlaybackState();
+      },
     }
   });
 
   // Join room when socket is connected and conversationId is available
   useEffect(() => {
     if (isConnected && conversationId) {
-      // For entrance test, create a unique room ID with timestamp
-      const roomId = isEntranceTest 
-        ? `ENTRANCE_TEST_${entranceTestTimestamp}`
-        : conversationId;
-        
       // Join the conversation room
-      console.log(`Joining conversation: ${roomId}`);
-      emit('join', { conversationId: roomId });
+      console.log(`Joining conversation: ${conversationId}`);
+      emit('join', { conversationId: conversationId });
     }
-  }, [isConnected, conversationId, isEntranceTest, entranceTestTimestamp]);
+  }, [isConnected, conversationId]);
   
   // Use different hooks based on whether it's an entrance test or not
-  const entranceTestChat = isEntranceTest 
-    ? useEntranceTestChat(`ENTRANCE_TEST_${entranceTestTimestamp}`, initialProgress) 
+  const entranceTestChat = isEntranceTest === "true" 
+    ? useEntranceTestChat(conversationId || '', initialProgress) 
     : null;
   const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
   
@@ -94,9 +93,10 @@ export default function Chat() {
   
   const {
     currentPlayingId,
+    setCurrentPlayingId,
     playMessageAudio,
-    stopPlayback,
-  } = useTextToSpeech();
+    resetPlaybackState,
+  } = useTextToSpeech(conversationId);
 
   // Scroll to bottom whenever messages change
   useEffect(() => {
@@ -121,11 +121,7 @@ export default function Chat() {
     
     const text = inputMessage;
     setInputMessage("");
-    await sendMessage(text, async (message) => {
-      if (message.role === 'TEACHER') {
-        await playMessageAudio(message);
-      }
-    });
+    await sendMessage(text);
   };
 
   // Xử lý khi người dùng dừng ghi âm
@@ -137,11 +133,7 @@ export default function Chat() {
       const text = await stopRecording();
       
       if (text) {
-        await sendMessage(text, async (message) => {
-          if (message.role === 'TEACHER') {
-            await playMessageAudio(message);
-          }
-        });
+        await sendMessage(text);
       }
     } catch (error) {
       console.error('Error processing voice:', error);
@@ -179,7 +171,7 @@ export default function Chat() {
   const memoizedWebView = useMemo(() => {
     // For entrance test, use the same timestamp to match the socket room
     const webViewUri = isEntranceTest 
-      ? `${backendConfig.threeDModelUrl}/sage/ENTRANCE_TEST_${entranceTestTimestamp}`
+      ? `${backendConfig.threeDModelUrl}/sage/${conversationId}`
       : `${backendConfig.threeDModelUrl}/sage/${conversationId}`;
       
     return (
@@ -194,7 +186,7 @@ export default function Chat() {
         )}
       />
     );
-  }, [backendConfig.threeDModelUrl, conversationId, isEntranceTest, entranceTestTimestamp]);
+  }, [backendConfig.threeDModelUrl, conversationId]);
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
@@ -267,7 +259,10 @@ export default function Chat() {
                 key={message.id}
                 message={message}
                 onPlay={message.role === 'TEACHER' ? playMessageAudio : undefined}
-                onStop={message.role === 'TEACHER' ? stopPlayback : undefined}
+                onStop={message.role === 'TEACHER' ? () => {
+                  resetPlaybackState();
+                  emit('stop-audio-lipsync', null);
+                } : undefined}
                 isPlaying={message.id !== undefined && currentPlayingId === message.id}
               />
             ))}
