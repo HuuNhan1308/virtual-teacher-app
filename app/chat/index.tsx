@@ -22,6 +22,9 @@ export default function Chat() {
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
   const initialProgress = progress ? parseInt(progress, 10) : 0;
+  const [feedback, setFeedback] = useState<any>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
 
   
   // Initialize socket connection
@@ -66,9 +69,7 @@ export default function Chat() {
   const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
   
   // Select the appropriate chat hook
-  const [feedback, setFeedback] = useState<any>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [feedbackLoading, setFeedbackLoading] = useState(false);
+
   const { 
     messages,
     setMessages,
@@ -114,15 +115,17 @@ export default function Chat() {
   // Handle initial progress 100% case - fetch existing feedback
   useEffect(() => {
     const currentProgress = parseInt(progress || '0', 10);
-    if (currentProgress >= 100) {
+    if (currentProgress >= 100 && isEntranceTest !== "true") {
       fetchFeedback();
     }
   }, []);
 
   // Handle when lesson is completed during conversation
   useEffect(() => {
-    if (isLessonCompleted) {
+    if (isLessonCompleted && isEntranceTest !== "true") {
       fetchFeedback();
+      setShowMessageArea(true);
+    } else if (isLessonCompleted) {
       setShowMessageArea(true);
     }
   }, [isLessonCompleted]);
@@ -198,14 +201,9 @@ export default function Chat() {
 
   // Memoize the WebView component to prevent unnecessary reloads
   const memoizedWebView = useMemo(() => {
-    // For entrance test, use the same timestamp to match the socket room
-    const webViewUri = isEntranceTest 
-      ? `${backendConfig.threeDModelUrl}/sage/${conversationId}`
-      : `${backendConfig.threeDModelUrl}/sage/${conversationId}`;
-      
     return (
       <WebView
-        source={{ uri: webViewUri }}
+        source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
         mediaPlaybackRequiresUserAction={false}
         startInLoadingState={true}
         renderLoading={() => (
@@ -247,7 +245,7 @@ export default function Chat() {
   // Determine if we should show the feedback button
   const shouldShowFeedbackButton = () => {
     const currentProgress = parseInt(progress || '0', 10);
-    return currentProgress >= 100 || isLessonCompleted;
+    return (currentProgress >= 100 || isLessonCompleted) && isEntranceTest !== "true";
   };
 
   return (
@@ -256,8 +254,8 @@ export default function Chat() {
       <View className="flex-row items-center justify-between px-4 py-2">
         <TouchableOpacity
           onPress={() => router.replace({
-            pathname: isEntranceTest ? "/" : "/lesson-detail",
-            params: isEntranceTest ? {} : {
+            pathname: isEntranceTest === "true" ? "/" : "/lesson-detail",
+            params: isEntranceTest === "true" ? {} : {
               lessonId: lessonId
             }
           })}
@@ -302,7 +300,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">{isEntranceTest ? "Entrance Test" : lesssonTitle}</Text>
+          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lesssonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -351,12 +349,12 @@ export default function Chat() {
         {isLessonCompleted ? (
           <View className="p-4 border-t border-gray-200 bg-blue-50">
             <Text className="text-center font-medium text-lg mb-3 text-blue-800">
-              {isEntranceTest 
+              {isEntranceTest === "true" 
                 ? "Congratulations! You have completed the test." 
                 : "Congratulations! You have completed the lesson."}
             </Text>
             
-            {isEntranceTest ? (
+            {isEntranceTest === "true" ? (
               // Show evaluation and registration UI for entrance test
               <>
                 {!englishLevel ? (
