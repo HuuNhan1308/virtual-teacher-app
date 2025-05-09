@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler } from "react-native";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler, Modal } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useEntranceTestChat from "@/hooks/useEntranceTestChat";
@@ -13,6 +13,7 @@ import { EvaluationMessage, Message } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
 import useSocket from "@/hooks/useSocket";
+import { getFeedBack } from "@/services/feedbackServices";
 
 export default function Chat() {
   const router = useRouter();
@@ -65,6 +66,9 @@ export default function Chat() {
   const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
   
   // Select the appropriate chat hook
+  const [feedback, setFeedback] = useState<any>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackLoading, setFeedbackLoading] = useState(false);
   const { 
     messages,
     setMessages,
@@ -107,12 +111,37 @@ export default function Chat() {
     }
   }, [messages]);
 
-  // Tự động mở rộng message area khi bài học hoàn thành
+  // Handle initial progress 100% case - fetch existing feedback
+  useEffect(() => {
+    const currentProgress = parseInt(progress || '0', 10);
+    if (currentProgress >= 100) {
+      fetchFeedback();
+    }
+  }, []);
+
+  // Handle when lesson is completed during conversation
   useEffect(() => {
     if (isLessonCompleted) {
+      fetchFeedback();
       setShowMessageArea(true);
     }
   }, [isLessonCompleted]);
+
+  const fetchFeedback = async () => {
+    try {
+      setFeedbackLoading(true);
+      const response = await getFeedBack(conversationId);
+      if (response && response.data) {
+        setFeedback(response.data);
+      }
+    } catch (error) {
+      console.error("Error fetching feedback:", error);
+    } finally {
+      setFeedbackLoading(false);
+    }
+  };
+
+  
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
@@ -187,6 +216,39 @@ export default function Chat() {
       />
     );
   }, [backendConfig.threeDModelUrl, conversationId]);
+  // Toggle feedback modal
+  const toggleFeedback = () => {
+    setShowFeedback(!showFeedback);
+  };
+
+  // Get star rating based on rating point
+  const renderRatingStars = (rating: number) => {
+    const stars = [];
+    const maxRating = 5;
+    
+    for (let i = 1; i <= maxRating; i++) {
+      stars.push(
+        <Ionicons 
+          key={i}
+          name={i <= rating ? "star" : "star-outline"} 
+          size={24} 
+          color={i <= rating ? "#FBBF24" : "#D1D5DB"} 
+        />
+      );
+    }
+    
+    return (
+      <View className="flex-row justify-center my-3">
+        {stars}
+      </View>
+    );
+  };
+
+  // Determine if we should show the feedback button
+  const shouldShowFeedbackButton = () => {
+    const currentProgress = parseInt(progress || '0', 10);
+    return currentProgress >= 100 || isLessonCompleted;
+  };
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
@@ -203,6 +265,20 @@ export default function Chat() {
         >
           <Ionicons name="arrow-back" size={24} color="#4F46E5" />
         </TouchableOpacity>
+        
+        {/* Feedback Button */}
+        {shouldShowFeedbackButton() && (
+          <TouchableOpacity
+            onPress={toggleFeedback}
+            className="items-center justify-center ml-auto w-10 h-10 bg-white rounded-full shadow-sm"
+            disabled={feedbackLoading}
+          >
+            <Ionicons name="chatbox-ellipses" size={22} color={feedbackLoading ? "#D1D5DB" : "#4F46E5"} />
+            {feedback && (
+              <View className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></View>
+            )}
+          </TouchableOpacity>
+        )}
       </View>
 
       {/* Container chứa model 3D */}
@@ -398,6 +474,59 @@ export default function Chat() {
           </View>
         )}
       </View>
+
+      {/* Feedback Modal */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={showFeedback}
+        onRequestClose={toggleFeedback}
+      >
+        <View className="flex-1 justify-end bg-black/50">
+          <View className="bg-white rounded-t-3xl p-6 pb-8">
+            <View className="flex-row justify-between items-center mb-4">
+              <Text className="text-xl font-bold text-slate-800">Teacher's Feedback</Text>
+              <TouchableOpacity onPress={toggleFeedback} className="p-2">
+                <Ionicons name="close" size={24} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {feedbackLoading ? (
+              <View className="items-center justify-center py-8">
+                <ActivityIndicator size="large" color="#4F46E5" />
+                <Text className="text-sm text-slate-500 mt-4">
+                  {feedback ? "Updating feedback..." : "Generating feedback..."}
+                </Text>
+              </View>
+            ) : feedback ? (
+              <View>
+                {renderRatingStars(feedback.ratingPoint)}
+                
+                <ScrollView style={{ maxHeight: 300 }} className="bg-slate-50 p-4 rounded-xl mb-4">
+                  <Text className="text-slate-800 leading-5">
+                    {feedback.feedbackText}
+                  </Text>
+                </ScrollView>
+                
+                <TouchableOpacity 
+                  onPress={toggleFeedback}
+                  className="bg-indigo-600 rounded-full py-3"
+                >
+                  <Text className="text-white text-center font-medium">
+                    Got it
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <View className="items-center justify-center py-8">
+                <Text className="text-sm text-slate-500">
+                  No feedback available yet.
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }

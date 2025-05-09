@@ -13,6 +13,10 @@ interface ProfileApiRequest {
   virtualTeacherId: string | null;
 }
 
+interface StreakApiResponse {
+  streak: number;
+}
+
 export const updateProfile = async (profile: Profile): Promise<ApiResponse> => {
   try {
     // Lấy token từ AuthStore
@@ -89,3 +93,29 @@ export const getMyAccount = async (): Promise<ApiResponse<Account>> => {
     throw error; // Ném lại lỗi để xử lý ở nơi gọi hàm
   }
 };
+
+export const getStreak = async (): Promise<ApiResponse<StreakApiResponse>> => {
+  try {
+    const token = useAuthStore.getState().token;
+    
+    if (!token) {
+      throw new Error("Not authenticated. Please login first.");
+    }
+
+    const response = await httpRequest.get<ApiResponse<StreakApiResponse>>(
+      "/account/getStreak",
+      {
+        headers: {
+          Authorization: `Bearer ${token}`
+        }
+      }
+    );
+
+    return response?.data;
+  } catch (error) {
+    console.error("Error fetching streak:", error);
+    throw error;
+  }
+};
+
+
