@@ -22,6 +22,7 @@ import {
   TopicsPracticeSection,
   InterestsSection
 } from "@/components/home";
+import Lesson from "../../../components/lesson/lesson";
 
 const Home = () => {
   const [account, setAccount] = useState<Account | null>(null);
@@ -108,7 +109,7 @@ const Home = () => {
 
   return (
     <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
-      <View className="flex-1 px-5 py-4">
+      <View className="flex-1 px-2 py-4">
         {/* Greeting Section */}
         <GreetingSection 
           account={account} 
@@ -116,39 +117,40 @@ const Home = () => {
           slideAnim={slideAnim} 
         />
 
-        <ScrollView
+        {/* <ScrollView
           className="flex-1"
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: 100 }}
-        >
+        > */}
+          <Lesson />
           {/* Virtual Teacher Section */}
-          <VirtualTeacherSection 
+          {/* <VirtualTeacherSection 
             account={account} 
             fadeAnim={fadeAnim} 
             slideAnim={slideAnim} 
-          />
+          /> */}
 
           {/* Learning Status Section */}
-          <LearningStatusSection 
+          {/* <LearningStatusSection 
             account={account} 
             fadeAnim={fadeAnim} 
             slideAnim={slideAnim}
             streak={streak}
-          />
+          /> */}
 
           {/* Topics to Practice Section */}
-          <TopicsPracticeSection 
+          {/* <TopicsPracticeSection 
             fadeAnim={fadeAnim} 
             slideAnim={slideAnim} 
-          />
+          /> */}
 
           {/* Interests and Goals Section */}
-          <InterestsSection 
+          {/* <InterestsSection 
             account={account} 
             fadeAnim={fadeAnim} 
             slideAnim={slideAnim} 
-          />
-        </ScrollView>
+          /> */}
+        {/* </ScrollView> */}
       </View>
     </SafeAreaView>
   );

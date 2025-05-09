@@ -24,7 +24,7 @@ const VirtualTeacherSection = ({ account, fadeAnim, slideAnim }: VirtualTeacherS
       }}
       className="p-5 mb-5 bg-white rounded-2xl"
     >
-      <View className="flex-row items-center mb-4">
+      {/* <View className="flex-row items-center mb-4">
         <Ionicons name="school-outline" size={24} color="#3B82F6" />
         <Text className="ml-2 text-xl font-bold text-gray-800">
           Your Virtual Teacher
@@ -81,7 +81,7 @@ const VirtualTeacherSection = ({ account, fadeAnim, slideAnim }: VirtualTeacherS
               </Text>
             </View>
           </View>
-        </View>
+        </View> */}
 
         <TouchableOpacity
           onPress={() => router.push({

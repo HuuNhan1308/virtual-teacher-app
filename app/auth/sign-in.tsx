@@ -277,10 +277,10 @@ export default function SignIn() {
                   Don't have an account?
                 </Text>
                 <TouchableOpacity
-                  onPress={() => router.replace("/auth/sign-up")}
+                  onPress={() => router.replace("/setup/basic-setup")}
                 >
                   <Text className="ml-1 text-base text-blue-600 font-JakartaBold">
-                    Sign up
+                    Get Started
                   </Text>
                 </TouchableOpacity>
               </View>

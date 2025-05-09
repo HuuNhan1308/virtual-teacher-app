@@ -67,17 +67,13 @@ export default function TabLayout() {
           ),
         }}
       />
-      <Tabs.Screen
-        name="lesson"
+       <Tabs.Screen
+        name="practice"
         options={{
-          title: "Lessons",
+          title: "Practice",
           tabBarIcon: ({ color, focused }) => (
             <View style={styles.customIconContainer}>
-              <Ionicons
-                name={focused ? "book" : "book-outline"}
-                size={22}
-                color={color}
-              />
+              <Ionicons name="pencil" size={22} color={color} />
             </View>
           ),
         }}
@@ -97,6 +93,7 @@ export default function TabLayout() {
           ),
         }}
       />
+     
     </Tabs>
   );
 }

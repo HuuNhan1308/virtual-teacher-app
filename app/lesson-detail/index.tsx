@@ -114,7 +114,7 @@ import {
             <View className="p-4">
               <View className="flex-row items-center mb-4">
                 <TouchableOpacity
-                  onPress={() => router.navigate("/root/(tabs)/lesson")}
+                  onPress={() => router.navigate("/root/(tabs)/home")}
                   className="items-center justify-center w-10 h-10 mr-3 bg-white rounded-full"
                 >
                   <Ionicons name="arrow-back" size={22} color="black" />
@@ -161,7 +161,7 @@ import {
           <View className="p-4">
             <View className="flex-row items-center mb-4">
               <TouchableOpacity
-                onPress={() => router.navigate("/root/(tabs)/lesson")}
+                onPress={() => router.navigate("/root/(tabs)/home")}
                 className="items-center justify-center w-10 h-10 mr-3 bg-white rounded-full"
               >
                 <Ionicons name="arrow-back" size={22} color="black" />

@@ -23,7 +23,7 @@ export const colorSchemes = {
     text: "text-blue-700",
     light: "text-blue-500",
     active: "bg-blue-600",
-    inactive: "bg-blue-100",
+    inactive: "bg-blue-600",
     button: "bg-blue-600",
   },
   female: {
@@ -332,15 +332,18 @@ const VirtualTeacherSelection = ({
                 </Text>
               </View>
             </View>
-            <Text className="mb-1 text-xs italic text-gray-500 font-JakartaRegular">
-              Code: {item.code}
-            </Text>
-            <Text
-              className="text-xs text-gray-600 font-JakartaRegular"
-              numberOfLines={1}
-            >
-              {item.description}
-            </Text>
+            <View className="flex-row flex-wrap">
+              {item?.description?.split(",").map((desc, index) => (
+                <View 
+                  key={desc.trim()} 
+                  className={`flex-row items-center mr-2 mb-1.5 px-2 py-0.5 rounded-full ${item.isMale ? 'bg-blue-50' : 'bg-pink-50'}`}
+                >
+                  <Text className={`text-xs ${item.isMale ? 'text-blue-600' : 'text-pink-600'} font-JakartaRegular`}>
+                    {desc.trim()}
+                  </Text>
+                </View>
+              ))}
+            </View>
           </View>
         </View>
       </TouchableOpacity>
@@ -433,9 +436,6 @@ const VirtualTeacherSelection = ({
                   {selectedTeacher.isMale ? "Male Voice" : "Female Voice"}
                 </Text>
               </View>
-              <Text className="text-xs text-gray-400 font-JakartaRegular">
-                Code: {selectedTeacher.code}
-              </Text>
             </View>
           </Animated.View>
         )}

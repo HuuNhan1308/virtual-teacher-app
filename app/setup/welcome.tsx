@@ -4,6 +4,7 @@ import {
   TouchableOpacity,
   Animated,
   ScrollView,
+  Image,
 } from "react-native";
 import { useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -54,10 +55,9 @@ export default function Welcome() {
             className="items-center"
           >
             <View className="items-center justify-center w-32 h-32 mb-8 shadow-md bg-gradient-to-br from-blue-50 to-blue-200 rounded-2xl shadow-blue-300">
-              <Ionicons
-                name="chatbubble-ellipses-outline"
-                size={65}
-                color="#3B82F6"
+              <Image
+                source={require("@/assets/icons/logo.png")}
+                className="w-full h-full object-cover rounded-2xl"
               />
             </View>
             <Text className="mb-3 text-3xl font-bold text-center text-gray-800 font-JakartaBold">

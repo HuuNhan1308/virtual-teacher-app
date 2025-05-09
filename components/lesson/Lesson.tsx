@@ -179,15 +179,6 @@ const Lesson = () => {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaView className="flex-1 bg-slate-50">
-        {/* Header */}
-        <View className="p-4 bg-white border-b border-slate-200">
-          <Text className="text-2xl font-bold text-slate-800">
-            My Learning Path
-          </Text>
-          <Text className="mt-1 text-sm text-slate-500">
-            Track your progress through lessons
-          </Text>
-        </View>
 
         {/* Level Tabs */}
         <LevelTabs 
