@@ -33,11 +33,21 @@ export default function Chat() {
     events: {
       'display-message': (message: Message) => {
         console.log('[Chat] New message:', message);
+        // Check if message with this ID already exists
+        if (message.id && messages.some(m => m.id === message.id)) {
+          console.log('[Chat] Skipping duplicate message:', message.id);
+          return;
+        }
         setMessages(prevMessages => [...prevMessages, message]);
         setCurrentPlayingId(message.id || null);
       },
       'display-entrance-interaction': (data: { message: string, id: string, conversationScriptId: string }) => {
         console.log('[Chat] New entrance interaction:', data);
+        // Check if message with this ID already exists
+        if (data.id && messages.some(m => m.id === data.id)) {
+          console.log('[Chat] Skipping duplicate entrance interaction:', data.id);
+          return;
+        }
         setMessages(prevMessages => [...prevMessages, {
           id: data.id,
           message: data.message,
