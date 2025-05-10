@@ -22,7 +22,7 @@ import {
   TopicsPracticeSection,
   InterestsSection
 } from "@/components/home";
-import Lesson from "../../../components/lesson/lesson";
+import Lesson from "../../../components/lesson/Lesson";
 
 const Home = () => {
   const [account, setAccount] = useState<Account | null>(null);

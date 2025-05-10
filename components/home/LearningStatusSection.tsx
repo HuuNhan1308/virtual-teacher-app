@@ -60,51 +60,70 @@ const LearningStatusSection = ({ account, fadeAnim, slideAnim, streak }: Learnin
     }
   };
   
+  const getLevelMessage = () => {
+    const level = account.profile?.level;
+    if (!level || level === "1") return "Just getting started!";
+    return "Making great progress!";
+  };
+  
   return (
     <Animated.View
       style={{
         opacity: fadeAnim,
         transform: [{ translateY: slideAnim }],
         shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 6,
-        elevation: 3,
+        shadowOffset: { width: 0, height: 4 },
+        shadowOpacity: 0.15,
+        shadowRadius: 10,
+        elevation: 5,
       }}
-      className="p-5 mb-5 bg-white rounded-2xl"
+      className="p-6 mb-5 bg-white rounded-3xl"
     >
-      <View className="flex-row items-center mb-4">
-        <Ionicons name="stats-chart-outline" size={24} color="#3B82F6" />
-        <Text className="ml-2 text-xl font-bold text-gray-800">
-          Learning Status
-        </Text>
+      <View className="flex-row items-center justify-between mb-5">
+        <View className="flex-row items-center">
+          <View className="p-2 bg-blue-100 rounded-full">
+            <Ionicons name="stats-chart" size={22} color="#3B82F6" />
+          </View>
+          <Text className="ml-3 text-xl font-bold text-gray-800">
+            Learning Status
+          </Text>
+        </View>
+        <Ionicons name="chevron-forward" size={20} color="#9CA3AF" />
       </View>
 
-      <View className="p-4 border border-green-100 rounded-xl bg-green-50">
-        <View className="flex-row items-center justify-between mb-3">
-          <Text className="text-base text-gray-700 font-JakartaSemiBold">
-            Your Level
-          </Text>
-          <View className="px-3 py-1 bg-green-100 rounded-full">
-            <Text className="text-sm font-medium text-green-700">
-              {account.profile?.level}
+      <View className="p-5 mb-3 border-[1.5px] border-green-200 rounded-xl bg-green-50">
+        <View className="flex-row items-center justify-between mb-4">
+          <View>
+            <Text className="text-base text-gray-700 font-JakartaSemiBold">
+              Your Level
+            </Text>
+            <Text className="text-xs text-gray-500 font-JakartaRegular mt-1">
+              {getLevelMessage()}
+            </Text>
+          </View>
+          <View className="px-4 py-2 bg-green-200 rounded-full">
+            <Text className="text-sm font-bold text-green-800">
+              Level {account.profile?.level || "1"}
             </Text>
           </View>
         </View>
 
-        <View className="w-full h-2.5 bg-gray-200 rounded-full mb-3">
+        <View className="w-full h-3 bg-gray-200 rounded-full mb-3 overflow-hidden">
           <View
-            className="h-2.5 bg-green-500 rounded-full"
+            className="h-3 bg-gradient-to-r from-green-400 to-green-600 rounded-full"
             style={{ width: "25%" }}
-          ></View>
+          />
         </View>
 
-        <Text className="text-sm text-gray-600 font-JakartaRegular">
-          Keep practicing to reach the next level!
-        </Text>
+        <View className="flex-row items-center">
+          <Ionicons name="star" size={16} color="#10B981" />
+          <Text className="ml-2 text-sm text-gray-700 font-JakartaMedium">
+            Keep practicing to reach the next level!
+          </Text>
+        </View>
       </View>
 
-      <View className="flex-row gap-3 mt-4">
+      {/* <View className="flex-row gap-3 mt-4">
         <View className="flex-1 p-4 border border-blue-100 rounded-xl bg-blue-50">
           <Text className="mb-2 text-base text-blue-700 font-JakartaSemiBold">
             Weekly Goal
@@ -137,7 +156,7 @@ const LearningStatusSection = ({ account, fadeAnim, slideAnim, streak }: Learnin
             {getStreakMessage()}
           </Text>
         </View>
-      </View>
+      </View> */}
     </Animated.View>
   );
 };
