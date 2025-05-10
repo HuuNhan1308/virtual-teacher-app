@@ -1,15 +1,221 @@
-import * as httpRequest from "@/lib/httpRequest";
-import { ChatMessage } from "@/types";
+import { EvaluationMessage, Message, AudioProcessingResult } from '@/types';
+import { ApiResponse } from '@/types/ApiResponse.model';
+import OpenAI from "openai";
+import * as FileSystem from 'expo-file-system';
+import httpRequest from '@/lib/httpRequest';
 
-export const sendChatMessage = async (messages: ChatMessage[]) => {
-  console.log("messages", messages);
+export const sendChatMessage = async (messages: Message[], apiKey: string, systemPrompt: string | null = null) => {
   try {
-    const response = await httpRequest.post("/chat/completion", {
-      messages: messages,
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    // Prepare messages for OpenAI API
+    const formattedMessages: Array<{ role: 'user' | 'assistant' | 'system', content: string }> = [];
+    
+    // Add system prompt if exists
+    if (systemPrompt) {
+      formattedMessages.push({
+        role: 'system',
+        content: systemPrompt
+      });
+    }
+    
+    // Add user and assistant messages
+    messages.forEach(msg => {
+      if (msg.isUser) {
+        formattedMessages.push({
+          role: 'user',
+          content: msg.text
+        });
+      } else {
+        // For assistant messages, use rawContent directly if available
+        formattedMessages.push({
+          role: 'assistant',
+          content: msg.rawContent || ""
+        });
+      }
     });
-    return response;
+
+    // Call OpenAI API using the SDK and return raw completion
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: formattedMessages,
+    });
+
+    const content = completion.choices[0]?.message?.content || "";
+    return content;
   } catch (error) {
-    console.error("Error sending chat message:", error);
+    console.error('Error sending chat message:', error);
     throw error;
   }
 };
+
+export const transcribeAudio = async (audioUri: string, apiKey: string) => {
+  try {
+    if (!audioUri) {
+      console.log("Audio URI received:", audioUri);
+      throw new Error("No valid audio file provided");
+    }
+    
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    const fileInfo = await FileSystem.getInfoAsync(audioUri);
+
+    if (!fileInfo.exists) {
+      throw new Error("Audio file does not exist");
+    }
+
+    // Use FileSystem.uploadAsync for better file handling
+    const response = await FileSystem.uploadAsync(
+      'https://api.openai.com/v1/audio/transcriptions',
+      audioUri,
+      {
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Accept': 'application/json',
+        },
+        httpMethod: 'POST',
+        uploadType: FileSystem.FileSystemUploadType.MULTIPART,
+        fieldName: 'file',
+        mimeType: 'audio/m4a',
+        parameters: {
+          model: 'whisper-1',
+          language: 'en',
+        },
+      }
+    );
+
+    if (response.status !== 200) {
+      const errorText = response.body;
+      console.error("OpenAI API Error:", errorText);
+      throw new Error(`OpenAI API responded with ${response.status}: ${response.body}`);
+    }
+
+    const result = JSON.parse(response.body);
+
+    return { text: result.text };
+  } catch (error) {
+    console.error("Detailed error:", error);
+    console.error("Error transcribing audio:", error);
+    throw error;
+  }
+};
+
+export const textToSpeech = async (text: string, voice: string = "alloy", name: string) => {
+  try {
+    if (!text) {
+      throw new Error("No text provided");
+    }
+    
+    const response = await httpRequest.post<ApiResponse<{
+      parts: AudioProcessingResult[],
+      totalParts: number
+    }>>('/textToSpeech/generate', {
+      text,
+      voice,
+      name
+    });
+    
+    return response.data.data;
+  } catch (error) {
+    console.error("Error in text-to-speech conversion:", error);
+    throw error;
+  }
+};
+
+export const getTextToSpeechUrls = async (name: string) => {
+  try {
+    if (!name) {
+      throw new Error("No name provided");
+    }
+    
+    const response = await httpRequest.get<ApiResponse<{
+      audioUrls: string[];
+      lipSyncUrls: string[];
+    }>>(`/textToSpeech/urls/${name}`);
+    
+    return response.data.data;
+  } catch (error) {
+    console.error("Error fetching text-to-speech URLs:", error);
+    throw error;
+  }
+};
+
+export const evaluateEnglishLevel = async (messages: EvaluationMessage[], apiKey: string) => {
+  try {
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    // Format conversation content
+    const conversationContent = messages
+      .map(msg => `${msg.isUser ? 'Student' : 'Teacher'}: ${msg.text}`)
+      .join('\n');
+
+    // Create system prompt
+    const systemPrompt = `You are an experienced ESL/EFL teacher tasked with evaluating the English proficiency level of a learner based on a conversation. The conversation content is provided below.
+
+CONVERSATION CONTENT:
+${conversationContent}
+
+EVALUATION OBJECTIVE:
+Assess the learner's English proficiency level according to the CEFR (Common European Framework of Reference for Languages) scale, which includes levels from A1 (Beginner) to C2 (Proficient).
+
+ASSESSMENT CRITERIA:
+- **Grammar and Sentence Structure:** Ability to form correct sentences, use appropriate verb tenses, and handle basic grammatical structures.
+- **Vocabulary:** Range and accuracy of vocabulary used, including common expressions and idioms.
+- **Coherence and Cohesion:** Ability to link ideas logically and maintain a coherent conversation flow.
+
+LEVEL DEFINITIONS:
+- **A1 (Beginner):** Can understand and use familiar, everyday expressions. Can introduce themselves and others and can ask and answer questions about personal details.
+- **A2 (Elementary):** Can understand sentences and frequently used expressions related to areas of most immediate relevance. Can communicate in simple and routine tasks requiring a simple and direct exchange of information.
+- **B1 (Intermediate):** Can understand the main points of clear standard input on familiar matters regularly encountered in work, school, leisure, etc. Can deal with most situations likely to arise while traveling in an area where the language is spoken.
+- **B2 (Upper-Intermediate):** Can understand the main ideas of complex text on both concrete and abstract topics, including technical discussions in their field of specialization. Can interact with a degree of fluency and spontaneity that makes regular interaction with native speakers quite possible.
+- **C1 (Advanced):** Can understand a wide range of demanding, longer texts, and recognize implicit meaning. Can express ideas fluently and spontaneously without much obvious searching for expressions.
+- **C2 (Proficient):** Can understand virtually everything heard or read with ease. Can summarize information from different spoken and written sources, reconstructing arguments and accounts in a coherent presentation.
+
+RESPONSE FORMAT:
+Please respond in JSON format with the following structure:
+{
+  "level": "[The assessed English proficiency level, e.g., A1, A2, B1, B2, C1, C2]",
+  "rationale": "[A brief explanation of why this level was chosen, highlighting specific strengths and weaknesses in grammar, vocabulary, fluency, and coherence]"
+}`;
+
+    // Call OpenAI API
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        }
+      ],
+    });
+
+    const content = completion.choices[0]?.message?.content || "";
+    console.log('English level evaluation:', content);
+
+    try {
+      return JSON.parse(content);
+    } catch (error) {
+      console.error('Error parsing evaluation response:', error);
+      return {
+        level: "Unknown",
+        rationale: "Could not determine level due to parsing error."
+      };
+    }
+  } catch (error) {
+    console.error('Error evaluating English level:', error);
+    throw error;
+  }
+}; 
+

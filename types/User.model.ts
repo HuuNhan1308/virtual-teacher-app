@@ -1,3 +1,4 @@
+
 export interface User {
     id: number;
     username: string;
@@ -6,3 +7,34 @@ export interface User {
     level: number;
 }
 
+export interface UserDataPersona {
+    hobbies: string;
+    goals: string;
+    isMale: boolean;
+    age: string;
+    fullName: string;
+    virtualTeacherId: string | null;
+}
+
+
+// export interface UserProfile {
+//     username: string;
+//     role: string;
+//     email: string;
+//     profile: Profile;
+// }
+
+// export interface Profile {
+//     id: string;
+//     hobbies: string;
+//     goals: string;
+//     isMale: boolean;
+//     age: string;
+//     level: string;
+//     fullName: string;
+//     accountId: string;
+//     virtualTeacherId: string;
+//     createdAt: string;
+//     updatedAt: string;
+//     virtualTeacher: Teacher;
+// }
