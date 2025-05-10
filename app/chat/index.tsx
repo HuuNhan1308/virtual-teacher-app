@@ -1,36 +1,87 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler, Modal } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
+import useEntranceTestChat from "@/hooks/useEntranceTestChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
 import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
 import useLocalUserStore from "@/store/LocalUserStore";
-import { Message } from "@/components";
+import { Message as MessageComponent } from "@/components";
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { EvaluationMessage } from '@/types';
+import { EvaluationMessage, Message } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
+import useSocket from "@/hooks/useSocket";
 import { getFeedBack } from "@/services/feedbackServices";
 
 export default function Chat() {
   const router = useRouter();
-  const { conversationId, progress, lesssonTitle, lessonId } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string}>();
+  const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
+  const initialProgress = progress ? parseInt(progress, 10) : 0;
   const [feedback, setFeedback] = useState<any>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
+
+  
+  // Initialize socket connection
+  const { isConnected, emit } = useSocket({
+    url: backendConfig.wsUrl,
+    events: {
+      'display-message': (message: Message) => {
+        console.log('[Chat] New message:', message);
+        setMessages(prevMessages => [...prevMessages, message]);
+        setCurrentPlayingId(message.id || null);
+      },
+      'display-entrance-interaction': (data: { message: string, id: string, conversationScriptId: string }) => {
+        console.log('[Chat] New entrance interaction:', data);
+        setMessages(prevMessages => [...prevMessages, {
+          id: data.id,
+          message: data.message,
+          role: 'TEACHER',
+          conversationScriptId: data.conversationScriptId
+        }]);
+        setCurrentPlayingId(data.id || null);
+      },
+      'finish-audio-lipsync': (data: { id: string }) => {
+        console.log('[Chat] Finished playing');
+        resetPlaybackState();
+      },
+    }
+  });
+
+  // Join room when socket is connected and conversationId is available
+  useEffect(() => {
+    if (isConnected && conversationId) {
+      // Join the conversation room
+      console.log(`Joining conversation: ${conversationId}`);
+      emit('join', { conversationId: conversationId });
+    }
+  }, [isConnected, conversationId]);
+  
+  // Use different hooks based on whether it's an entrance test or not
+  const entranceTestChat = isEntranceTest === "true" 
+    ? useEntranceTestChat(conversationId || '', initialProgress) 
+    : null;
+  const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
+  
+  // Select the appropriate chat hook
+
   const { 
-    messages, 
+    messages,
+    setMessages,
     isLoading, 
     showTextInput, 
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
-    isLoadingPrompt
-  } = useChat(conversationId || 'ENTRANCE_TEST', progress ? parseInt(progress, 10) : 0);
+    isLoadingPrompt,
+    isChangingStep,
+    progress: currentProgress,
+  } = isEntranceTest ? entranceTestChat! : regularChat!;
 
   const {
     englishLevel,
@@ -47,44 +98,34 @@ export default function Chat() {
   
   const {
     currentPlayingId,
+    setCurrentPlayingId,
     playMessageAudio,
-    stopPlayback,
-  } = useTextToSpeech();
+    resetPlaybackState,
+  } = useTextToSpeech(conversationId);
 
   // Scroll to bottom whenever messages change
   useEffect(() => {
-    console.log('conversationId', conversationId)
-    
     if (scrollViewRef.current) {
       setTimeout(() => {
         scrollViewRef.current?.scrollToEnd({ animated: true });
       }, 100);
     }
   }, [messages]);
-  
-  // useEffect(() => {
-  //   // Chỉ phát khi loading hoàn tất và chưa phát trước đó
-  //   if (!isLoadingPrompt && messages.length > 0) {
-  //     const openingMessage = messages[0];
-  //     // Đảm bảo tin nhắn đầu tiên là từ hệ thống (không phải từ user)
-  //     if (!openingMessage.isUser) {
-  //       playMessageAudio(openingMessage);
-  //     }
-  //   }
-  // }, [isLoadingPrompt]);
 
   // Handle initial progress 100% case - fetch existing feedback
   useEffect(() => {
     const currentProgress = parseInt(progress || '0', 10);
-    if (currentProgress >= 100) {
+    if (currentProgress >= 100 && isEntranceTest !== "true") {
       fetchFeedback();
     }
   }, []);
 
   // Handle when lesson is completed during conversation
   useEffect(() => {
-    if (isLessonCompleted) {
+    if (isLessonCompleted && isEntranceTest !== "true") {
       fetchFeedback();
+      setShowMessageArea(true);
+    } else if (isLessonCompleted) {
       setShowMessageArea(true);
     }
   }, [isLessonCompleted]);
@@ -107,30 +148,24 @@ export default function Chat() {
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
-    if (!inputMessage.trim() || isLessonCompleted) return;
+    // Don't allow sending messages during step transitions
+    if (!inputMessage.trim() || isLessonCompleted || isChangingStep) return;
     
     const text = inputMessage;
     setInputMessage("");
-    await sendMessage(text, async (message) => {
-      if (!message.isUser) {
-        await playMessageAudio(message);
-      }
-    });
+    await sendMessage(text);
   };
 
   // Xử lý khi người dùng dừng ghi âm
   const handleStopRecording = async () => {
     try {
-      if (!isRecording || isLessonCompleted) return;
+      // Don't allow recording during step transitions
+      if (!isRecording || isLessonCompleted || isChangingStep) return;
       
       const text = await stopRecording();
       
       if (text) {
-        await sendMessage(text, async (message) => {
-          if (!message.isUser) {
-            await playMessageAudio(message);
-          }
-        });
+        await sendMessage(text);
       }
     } catch (error) {
       console.error('Error processing voice:', error);
@@ -141,8 +176,8 @@ export default function Chat() {
   const handleEvaluate = async () => {
     // Format messages trước khi gửi đi đánh giá
     const formattedMessages: EvaluationMessage[] = messages.map(msg => ({
-      isUser: msg.isUser,
-      text: msg.text
+      isUser: msg.role === 'LEARNER',
+      text: msg.message || ''
     }));
     
     const result = await evaluateEnglishProficiency(formattedMessages);
@@ -164,6 +199,21 @@ export default function Chat() {
     setShowMessageArea(!showMessageArea);
   };
 
+  // Memoize the WebView component to prevent unnecessary reloads
+  const memoizedWebView = useMemo(() => {
+    return (
+      <WebView
+        source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
+        mediaPlaybackRequiresUserAction={false}
+        startInLoadingState={true}
+        renderLoading={() => (
+          <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
+            <ActivityIndicator size="large" color="#4F46E5" />
+          </View>
+        )}
+      />
+    );
+  }, [backendConfig.threeDModelUrl, conversationId]);
   // Toggle feedback modal
   const toggleFeedback = () => {
     setShowFeedback(!showFeedback);
@@ -195,17 +245,17 @@ export default function Chat() {
   // Determine if we should show the feedback button
   const shouldShowFeedbackButton = () => {
     const currentProgress = parseInt(progress || '0', 10);
-    return currentProgress >= 100 || isLessonCompleted;
+    return (currentProgress >= 100 || isLessonCompleted) && isEntranceTest !== "true";
   };
 
   return (
     <SafeAreaView className="flex-1 bg-[#f5f5f5]">
       {/* Back Button */}
-      <View className="flex-row items-center px-4 py-2">
+      <View className="flex-row items-center justify-between px-4 py-2">
         <TouchableOpacity
           onPress={() => router.replace({
-            pathname: "/lesson-detail",
-            params: {
+            pathname: isEntranceTest === "true" ? "/" : "/lesson-detail",
+            params: isEntranceTest === "true" ? {} : {
               lessonId: lessonId
             }
           })}
@@ -231,69 +281,26 @@ export default function Chat() {
 
       {/* Container chứa model 3D */}
       <View className={`flex-1 bg-white m-4 mt-2 mb-2 rounded-[20px] overflow-hidden shadow-lg relative`}>
-        {isLoadingPrompt ? (
-          <View className="flex-1 items-center justify-center">
-            <ActivityIndicator size="large" color="#4F46E5" />
-            <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
-              Waiting for teachers join to class...
-            </Text>
-          </View>
-        ) : (
-          <View className="flex-1 w-full h-full">
-            <WebView
-              source={{ uri: backendConfig.threeDModelUrl }}
-              mediaPlaybackRequiresUserAction={false}
-              startInLoadingState={true}
-              // injectedJavaScript={`
-              //   (function() {
-              //     const consoleLog = window.console.log;
-              //     const consoleError = window.console.error;
-              //     const consoleWarn = window.console.warn;
-
-              //     window.console.log = function(...args) {
-              //       consoleLog(...args);
-              //       window.ReactNativeWebView.postMessage('LOG: ' + JSON.stringify(args));
-              //     };
-
-              //     window.console.error = function(...args) {
-              //       consoleError(...args);
-              //       window.ReactNativeWebView.postMessage('ERROR: ' + JSON.stringify(args));
-              //     };
-
-              //     window.console.warn = function(...args) {
-              //       consoleWarn(...args);
-              //       window.ReactNativeWebView.postMessage('WARN: ' + JSON.stringify(args));
-              //     };
-
-              //     window.onerror = function(message, source, lineno, colno, error) {
-              //       window.ReactNativeWebView.postMessage('UNCAUGHT ERROR: ' + JSON.stringify({message, source, lineno, colno}));
-              //       return true;
-              //     };
-              //   })();
-              //   true;
-              // `}
-              // onError={(syntheticEvent) => {
-              //   const { nativeEvent } = syntheticEvent;
-              //   console.error('WebView error: ', nativeEvent);
-              // }}
-              // onMessage={(event) => {
-              //   console.log('WebView message: ', event.nativeEvent.data);
-              // }}
-              renderLoading={() => (
-                <View className="absolute top-0 left-0 right-0 bottom-0 justify-center items-center bg-white">
-                  <ActivityIndicator size="large" color="#4F46E5" />
-                </View>
-              )}
-            />
-          </View>
-        )}
+        <View className="flex-1 w-full h-full">
+          {memoizedWebView}
+          
+          {/* Overlay for initial loading */}
+          {isLoadingPrompt && (
+            <View className="absolute top-0 left-0 right-0 bottom-0 items-center justify-center bg-white bg-opacity-80">
+              <ActivityIndicator size="large" color="#4F46E5" />
+              <Text className="mt-4 text-gray-600 font-medium text-base text-center px-4">
+                Waiting for teachers join to class...
+              </Text>
+            </View>
+          )}
+        </View>
       </View>
 
       {/* Chat Container */}
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">{lesssonTitle}</Text>
+          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lesssonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -322,12 +329,15 @@ export default function Chat() {
             }}
           >
             {messages.map((message) => (
-              <Message
+              <MessageComponent
                 key={message.id}
                 message={message}
-                onPlay={!message.isUser ? playMessageAudio : undefined}
-                onStop={!message.isUser ? stopPlayback : undefined}
-                isPlaying={currentPlayingId === message.id}
+                onPlay={message.role === 'TEACHER' ? playMessageAudio : undefined}
+                onStop={message.role === 'TEACHER' ? () => {
+                  resetPlaybackState();
+                  emit('stop-audio-lipsync', null);
+                } : undefined}
+                isPlaying={message.id !== undefined && currentPlayingId === message.id}
               />
             ))}
             
@@ -339,12 +349,12 @@ export default function Chat() {
         {isLessonCompleted ? (
           <View className="p-4 border-t border-gray-200 bg-blue-50">
             <Text className="text-center font-medium text-lg mb-3 text-blue-800">
-              {conversationId === 'ENTRANCE_TEST' 
+              {isEntranceTest === "true" 
                 ? "Congratulations! You have completed the test." 
                 : "Congratulations! You have completed the lesson."}
             </Text>
             
-            {conversationId === 'ENTRANCE_TEST' ? (
+            {isEntranceTest === "true" ? (
               // Show evaluation and registration UI for entrance test
               <>
                 {!englishLevel ? (
@@ -448,9 +458,9 @@ export default function Chat() {
 
             <TouchableOpacity 
               onPress={handleSend}
-              disabled={!inputMessage.trim() || isLoading || isLessonCompleted}
+              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep}
               className={`w-10 h-10 rounded-full items-center justify-center ${
-                !inputMessage.trim() || isLoading || isLessonCompleted ? 'bg-gray-300' : 'bg-blue-500'
+                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep ? 'bg-gray-300' : 'bg-blue-500'
               }`}
             >
               {isLoading ? (

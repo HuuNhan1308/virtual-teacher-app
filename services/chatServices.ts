@@ -1,4 +1,4 @@
-import { EvaluationMessage, Message, AudioProcessingResult } from '@/types';
+import { EvaluationMessage, Message, AudioProcessingResult, OpenAIResponse } from '@/types';
 import { ApiResponse } from '@/types/ApiResponse.model';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
@@ -23,28 +23,33 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
         content: systemPrompt
       });
     }
-    
+
     // Add user and assistant messages
     messages.forEach(msg => {
-      if (msg.isUser) {
+      if (msg.role === "LEARNER") {
         formattedMessages.push({
           role: 'user',
-          content: msg.text
+          content: msg.message
         });
       } else {
         // For assistant messages, use rawContent directly if available
         formattedMessages.push({
           role: 'assistant',
-          content: msg.rawContent || ""
+          content: msg.message || ""
         });
       }
     });
 
     // Call OpenAI API using the SDK and return raw completion
     const completion = await openai.chat.completions.create({
-      model: "gpt-4o-mini",
+      model: "gpt-4.1-mini",
       messages: formattedMessages,
     });
+
+    // log the message also include the completion
+    console.log("systemPrompt", systemPrompt);
+    console.log("formattedMessages", formattedMessages);
+    console.log("completion", completion);
 
     const content = completion.choices[0]?.message?.content || "";
     return content;
@@ -217,5 +222,18 @@ Please respond in JSON format with the following structure:
     console.error('Error evaluating English level:', error);
     throw error;
   }
-}; 
+};
 
+
+export const convertOpenAIResponseToMessage = (response: any, conversationScriptId?: string): Message[] => {
+  // Handle both 'answer' and 'answers' fields
+  const answers = response.answers || [];
+  const answerArray = Array.isArray(answers) ? answers : [answers];
+  
+  return answerArray.map((answerText) => ({
+    message: answerText,
+    progress: response.progress,
+    role: 'TEACHER',
+    conversationScriptId: conversationScriptId,
+  }));
+}; 
