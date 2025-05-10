@@ -27,12 +27,13 @@ export default function Index() {
         const response = await getAISettings();
         const { key } = response;
 
-        // Get Profile data
-        const accountData = await getMyAccount();
-
-        if (accountData?.data) {
-          setAccountData(accountData.data);
-          saveToStorage();
+        // Get Profile data only if authenticated
+        if (isAuthenticated) {
+          const accountData = await getMyAccount();
+          if (accountData?.data) {
+            setAccountData(accountData.data);
+            saveToStorage();
+          }
         }
 
         if (key) {
@@ -47,7 +48,7 @@ export default function Index() {
     };
 
     initializeApp();
-  }, []);
+  }, [isAuthenticated]);
 
   if (isLoading) {
     return null;

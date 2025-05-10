@@ -9,5 +9,6 @@ export * from './DB/LessonPlan.model';
 export * from './DB/ConversationScript.model';
 export * from './DB/Interaction.model';
 export * from './PagedData.model';
+export * from './EntranceAudioLipsyncRequest.model';
 
 // export * from './Teacher.model';
