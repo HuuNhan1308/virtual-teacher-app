@@ -90,9 +90,10 @@ const PersonaSetup = () => {
             router.push({
               pathname: "/chat",
               params: {
-                conversationId: "ENTRANCE_TEST",
+                conversationId: `ENTRANCE_TEST_${Date.now()}`,
                 progress: "0",
-                lesssonTitle: "Entrance Test"
+                lesssonTitle: "Entrance Test",
+                isEntranceTest: "true"
               }
             });
           }}

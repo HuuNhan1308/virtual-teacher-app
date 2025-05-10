@@ -5,7 +5,7 @@ import { Message as MessageType } from '@/types';
 
 interface MessageProps {
   message: MessageType;
-  onPlay?: (message: MessageType, format?: string) => void;
+  onPlay?: (message: MessageType) => void;
   onStop?: () => void;
   isPlaying?: boolean;
 }
@@ -18,6 +18,7 @@ export default function Message({
 }: MessageProps) {
   const [showTranslation, setShowTranslation] = useState(false);
   const [translatedText, setTranslatedText] = useState<string | undefined>(message.translation);
+  const isUser = message.role === 'LEARNER';
 
   useEffect(() => {
     // Update translated text when message changes
@@ -26,7 +27,7 @@ export default function Message({
 
   const toggleTranslation = () => {
     // If there's no translation, simulate one (this would be replaced with actual API call in production)
-    if (!translatedText && !message.isUser) {
+    if (!translatedText && !isUser) {
       setTranslatedText("Bản dịch tiếng Việt sẽ xuất hiện ở đây...");
     }
     setShowTranslation(!showTranslation);
@@ -41,10 +42,10 @@ export default function Message({
   };
 
   return (
-    <View className={`flex-row items-start my-1 px-4 ${message.isUser ? 'self-end' : 'self-start'}`}>
+    <View className={`flex-row items-start my-1 px-4 ${isUser ? 'self-end' : 'self-start'}`}>
       <View 
         className={`rounded-2xl p-2.5 shadow-md ${
-          message.isUser 
+          isUser 
             ? 'bg-blue-500 rounded-tr-none shadow-blue-400/50' 
             : 'bg-gray-100 rounded-tl-none shadow-gray-300/50'
         }`}
@@ -55,15 +56,15 @@ export default function Message({
         }}
       >
         <Text className={`text-base leading-5 ${
-          message.isUser ? 'text-white' : 'text-gray-800'
+          isUser ? 'text-white' : 'text-gray-800'
         }`}>
-          {!message.isUser && showTranslation && translatedText 
+          {!isUser && showTranslation && translatedText 
             ? translatedText 
-            : message.text}
+            : message.message}
         </Text>
       </View>
 
-      {!message.isUser && (
+      {!isUser && (
         <View className="ml-1.5 self-center flex-row items-center">
           <TouchableOpacity 
             onPress={toggleTranslation}
