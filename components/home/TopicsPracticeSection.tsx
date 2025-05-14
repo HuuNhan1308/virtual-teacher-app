@@ -2,6 +2,7 @@ import React from "react";
 import { View, Text, TouchableOpacity, Animated } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 
 type TopicsPracticeSectionProps = {
   fadeAnim: Animated.Value;
@@ -14,6 +15,10 @@ const TopicsPracticeSection = ({ fadeAnim, slideAnim }: TopicsPracticeSectionPro
     { name: "Vocabulary", icon: "book", color: "#10B981", bgColor: "bg-green-100" },
     { name: "Pronunciation", icon: "mic", color: "#F59E0B", bgColor: "bg-orange-100" },
   ];
+
+  const showAlert = (topic: string) => {
+    Alert.alert("Coming Soon", "This feature is coming soon");
+  };
 
   const navigateToTopic = (topic: string) => {
     router.push({
@@ -55,7 +60,7 @@ const TopicsPracticeSection = ({ fadeAnim, slideAnim }: TopicsPracticeSectionPro
         {topics.map((topic, index) => (
           <TouchableOpacity
             key={index}
-            onPress={() => navigateToTopic(topic.name)}
+            onPress={() => showAlert(topic.name)}
             className="flex-row items-center p-4 border border-gray-100 rounded-xl bg-gray-50"
           >
             <View
