@@ -14,7 +14,8 @@ import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
 import useSocket from "@/hooks/useSocket";
 import { getFeedBack } from "@/services/feedbackServices";
-
+import { isLastLessonInLevel } from "@/services/lessonPlanService"; 
+import { updateProfile } from "@/services/userServices";
 export default function Chat() {
   const router = useRouter();
   const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
@@ -25,7 +26,8 @@ export default function Chat() {
   const [feedback, setFeedback] = useState<any>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
-
+  const [isLastLesson, setIsLastLesson] = useState(false);
+  const [levelUpNotification, setLevelUpNotification] = useState("");
   
   // Initialize socket connection
   const { isConnected, emit } = useSocket({
@@ -96,7 +98,8 @@ export default function Chat() {
   const {
     englishLevel,
     isEvaluating,
-    evaluateEnglishProficiency
+    evaluateEnglishProficiency,
+    handleAssessmentLevelUp
   } = useEnglishEvaluation();
   
   const {
@@ -124,10 +127,13 @@ export default function Chat() {
 
   // Handle initial progress 100% case - fetch existing feedback
   useEffect(() => {
+    checkIsLastLessonInLevel();
+
     const currentProgress = parseInt(progress || '0', 10);
     if (currentProgress >= 100 && isEntranceTest !== "true") {
       fetchFeedback();
     }
+    
   }, []);
 
   // Handle when lesson is completed during conversation
@@ -137,6 +143,9 @@ export default function Chat() {
       setShowMessageArea(true);
     } else if (isLessonCompleted) {
       setShowMessageArea(true);
+    }
+    if (isLastLesson && isLessonCompleted) { 
+      handleAssLevelUp();
     }
   }, [isLessonCompleted]);
 
@@ -153,8 +162,14 @@ export default function Chat() {
       setFeedbackLoading(false);
     }
   };
-
   
+  const checkIsLastLessonInLevel = async () => {
+    const response = await isLastLessonInLevel(conversationId);
+    console.log("response isLastLessonInLevel", response?.isLast);
+    if (response) {
+      setIsLastLesson(response.isLast);
+    }
+  };
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
@@ -200,6 +215,29 @@ export default function Chat() {
       console.log('Đã lưu trình độ tiếng Anh:', result.level);
     }
   };
+
+  const handleAssLevelUp = async () => {
+    const formattedMessages: EvaluationMessage[] = messages.map(msg => ({
+      isUser: msg.role === 'LEARNER',
+      text: msg.message || ''
+    }));
+    const result = await handleAssessmentLevelUp(formattedMessages);
+    if (result) {
+      const localUserStore = useLocalUserStore.getState();
+      if (result.isLevelUp) { 
+        
+        localUserStore.setProfileData({ level: result.nextLevel });
+        const user = useLocalUserStore.getState().getAccount();
+        await updateProfile({level: result.nextLevel, ...user.profile});
+        localUserStore.logAccountData();
+
+        alert("You have leveled up to " + result.nextLevel);
+      } else {
+        setLevelUpNotification(result?.feedback || "");
+        alert(result?.feedback || "");
+      }
+    }
+  }   
 
   // Toggle hiển thị message area
   const toggleMessageArea = () => {

@@ -3,6 +3,7 @@ import { ApiResponse } from '@/types/ApiResponse.model';
 import OpenAI from "openai";
 import * as FileSystem from 'expo-file-system';
 import httpRequest from '@/lib/httpRequest';
+import { getAssessmentLevelUpPrompt } from './settingServices';
 
 export const sendChatMessage = async (messages: Message[], apiKey: string, systemPrompt: string | null = null) => {
   try {
@@ -15,7 +16,7 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
 
     // Prepare messages for OpenAI API
     const formattedMessages: Array<{ role: 'user' | 'assistant' | 'system', content: string }> = [];
-    
+
     // Add system prompt if exists
     if (systemPrompt) {
       formattedMessages.push({
@@ -65,7 +66,7 @@ export const transcribeAudio = async (audioUri: string, apiKey: string) => {
       console.log("Audio URI received:", audioUri);
       throw new Error("No valid audio file provided");
     }
-    
+
     if (!apiKey) {
       throw new Error("OpenAI API key not provided");
     }
@@ -117,7 +118,7 @@ export const textToSpeech = async (text: string, voice: string = "alloy", name: 
     if (!text) {
       throw new Error("No text provided");
     }
-    
+
     const response = await httpRequest.post<ApiResponse<{
       parts: AudioProcessingResult[],
       totalParts: number
@@ -126,7 +127,7 @@ export const textToSpeech = async (text: string, voice: string = "alloy", name: 
       voice,
       name
     });
-    
+
     return response.data.data;
   } catch (error) {
     console.error("Error in text-to-speech conversion:", error);
@@ -139,12 +140,12 @@ export const getTextToSpeechUrls = async (name: string) => {
     if (!name) {
       throw new Error("No name provided");
     }
-    
+
     const response = await httpRequest.get<ApiResponse<{
       audioUrls: string[];
       lipSyncUrls: string[];
     }>>(`/textToSpeech/urls/${name}`);
-    
+
     return response.data.data;
   } catch (error) {
     console.error("Error fetching text-to-speech URLs:", error);
@@ -229,11 +230,68 @@ export const convertOpenAIResponseToMessage = (response: any, conversationScript
   // Handle both 'answer' and 'answers' fields
   const answers = response.answers || [];
   const answerArray = Array.isArray(answers) ? answers : [answers];
-  
+
   return answerArray.map((answerText) => ({
     message: answerText,
     progress: response.progress,
     role: 'TEACHER',
     conversationScriptId: conversationScriptId,
   }));
-}; 
+};
+
+export const handleLevelUp = async (messages: EvaluationMessage[], apiKey: string, currentLevel: string) => {
+  try {
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    const conversationContent = messages
+      .map(msg => `${msg.isUser ? 'Student' : 'Teacher'}: ${msg.text}`)
+      .join('\n');
+
+    var systemPrompt = await getAssessmentLevelUpPrompt();
+
+    systemPrompt = systemPrompt + "\n\n" + "CONVERSATION CONTENT: "  + conversationContent + "\n\n" + "CURRENT LEVEL: " + currentLevel;
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        }
+      ],
+    });
+
+
+    const message = completion.choices[0].message.content;
+
+    let result;
+    try {
+      result = JSON.parse(message || "");
+      console.log("isLevelUp:", result?.isLevelUp);
+      console.log("Feedback:", result?.feedback);
+      console.log("nextLevel:", result?.nextLevel);
+    } catch (err) {
+      console.error("Failed to parse completion as JSON:", err);
+      console.log("Raw message:", message);
+      // Provide a fallback result object
+      result = {
+        isLevelUp: false,
+        feedback: "Unable to process assessment response.",
+        nextLevel: currentLevel
+      };
+    }
+
+    return result;
+
+  }
+
+  catch (error) {
+    console.error('Error evaluating level up:', error);
+    throw error;
+  }
+}
