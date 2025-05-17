@@ -100,10 +100,7 @@ const Lesson = () => {
       setError("");
       const res = (await getRoadmapByLevel(level)) as ApiResponse<LessonPlan[]>;
       if (res.statusCode === 200) {
-        const sortedLessons = [...res.data].sort((a, b) =>
-          a.title.localeCompare(b.title)
-        );
-        setRoadmap(sortedLessons);
+        setRoadmap(res.data);
       } else {
         throw new Error("Failed to get roadmap by level");
       }

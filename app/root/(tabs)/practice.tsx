@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { View, Text, Animated, TouchableOpacity, SafeAreaView } from "react-native";
+import { View, Text, Animated, TouchableOpacity, SafeAreaView, ActivityIndicator } from "react-native";
 import { LearningStatusSection } from "@/components";
 import { TopicsPracticeSection } from "@/components";
 import { Account } from "@/types";
@@ -22,7 +22,7 @@ const Practice = () => {
     useEffect(() => {
         const fetchData = async () => {
           try {
-       
+            setLoading(true);
             // Fetch streak data
             try {
               // Fetch account data
@@ -64,19 +64,13 @@ const Practice = () => {
         fetchData();
       }, []);
 
-  if (error || !account) {
+  if (loading) {
     return (
       <View className="items-center justify-center flex-1 bg-gradient-to-b from-blue-50 to-white">
-        <Ionicons name="alert-circle-outline" size={60} color="#EF4444" />
-        <Text className="mt-4 text-xl text-red-500 font-JakartaSemiBold">
-          {error || "Profile not found"}
+        <ActivityIndicator size="large" color="#0000ff" />
+        <Text className="mt-4 text-xl font-JakartaSemiBold">
+          Loading Practice...
         </Text>
-        <TouchableOpacity
-          onPress={() => router.replace("/setup/welcome")}
-          className="px-6 py-3 mt-6 bg-blue-500 rounded-full"
-        >
-          <Text className="text-white font-JakartaSemiBold">Go Back</Text>
-        </TouchableOpacity>
       </View>
     );
   }
