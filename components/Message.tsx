@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, TouchableOpacity } from 'react-native';
+import { View, Text, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { Message as MessageType } from '@/types';
+import { translateText } from '@/services/chatServices';
+import useAPIKeyStore from '@/store/APIKeyStore';
 
 interface MessageProps {
   message: MessageType;
@@ -18,6 +20,7 @@ export default function Message({
 }: MessageProps) {
   const [showTranslation, setShowTranslation] = useState(false);
   const [translatedText, setTranslatedText] = useState<string | undefined>(message.translation);
+  const [isTranslating, setIsTranslating] = useState(false);
   const isUser = message.role === 'LEARNER';
 
   useEffect(() => {
@@ -25,10 +28,15 @@ export default function Message({
     setTranslatedText(message.translation);
   }, [message]);
 
-  const toggleTranslation = () => {
+  const toggleTranslation = async () => {
     // If there's no translation, simulate one (this would be replaced with actual API call in production)
     if (!translatedText && !isUser) {
-      setTranslatedText("Bản dịch tiếng Việt sẽ xuất hiện ở đây...");
+      setIsTranslating(true);
+      
+      const apiKey = useAPIKeyStore.getState().apiKey;
+      const translatedText = await translateText(message.message, apiKey);
+      setTranslatedText(translatedText || "");
+      setIsTranslating(false);
     }
     setShowTranslation(!showTranslation);
   };
@@ -69,15 +77,20 @@ export default function Message({
           <TouchableOpacity 
             onPress={toggleTranslation}
             className="mr-1.5"
+            disabled={isTranslating}
           >
             <View className={`rounded-full p-1.5 ${
               showTranslation ? 'bg-blue-100' : 'bg-gray-200'
             }`}>
-              <MaterialIcons 
-                name={showTranslation ? "g-translate" : "translate"} 
-                size={16} 
-                color={showTranslation ? "#007AFF" : "#666"} 
-              />
+              {isTranslating ? (
+                <ActivityIndicator size="small" color="#007AFF" />
+              ) : (
+                <MaterialIcons 
+                  name={showTranslation ? "g-translate" : "translate"} 
+                  size={16} 
+                  color={showTranslation ? "#007AFF" : "#666"} 
+                />
+              )}
             </View>
           </TouchableOpacity>
           

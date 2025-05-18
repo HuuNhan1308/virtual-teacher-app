@@ -186,7 +186,7 @@ export default function useChat(conversationId: string, initialProgress: number)
       // Only fetch first message if systemPrompt is set and no messages yet
       if (systemPrompt && messages.length === 0) {
         try {
-          setIsLoadingPrompt(true);
+          setIsLoading(true);
           const firstMessage = await fetchChatResponse([]);
           
           // Convert response to messages
@@ -198,7 +198,7 @@ export default function useChat(conversationId: string, initialProgress: number)
         } catch (error) {
           console.error("Error fetching first message:", error);
         } finally {
-          setIsLoadingPrompt(false);
+          setIsLoading(false);
         }
       }
     };

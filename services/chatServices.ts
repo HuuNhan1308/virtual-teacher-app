@@ -198,7 +198,7 @@ Please respond in JSON format with the following structure:
 
     // Call OpenAI API
     const completion = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4.1-mini",
       messages: [
         {
           role: 'system',
@@ -225,7 +225,6 @@ Please respond in JSON format with the following structure:
   }
 };
 
-
 export const convertOpenAIResponseToMessage = (response: any, conversationScriptId?: string): Message[] => {
   // Handle both 'answer' and 'answers' fields
   const answers = response.answers || [];
@@ -237,6 +236,45 @@ export const convertOpenAIResponseToMessage = (response: any, conversationScript
     role: 'TEACHER',
     conversationScriptId: conversationScriptId,
   }));
+};
+
+export const translateText = async (text: string, apiKey: string): Promise<string> => {
+  try {
+    if (!text) {
+      throw new Error("No text provided for translation");
+    }
+    
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    // Create system prompt for translation
+    const systemPrompt = "You are a high-quality English to Vietnamese translator. Translate the following English text to Vietnamese. Provide ONLY the translated text without any explanations, notes, or original text.";
+
+    // Call OpenAI API
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4.1-mini",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        },
+        {
+          role: 'user',
+          content: text
+        }
+      ],
+    });
+
+    const translatedText = completion.choices[0]?.message?.content || "";
+    return translatedText;
+  } catch (error) {
+    console.error('Error translating text:', error);
+    throw error;
+  }
 };
 
 export const handleLevelUp = async (messages: EvaluationMessage[], apiKey: string, currentLevel: string) => {
@@ -257,7 +295,7 @@ export const handleLevelUp = async (messages: EvaluationMessage[], apiKey: strin
     systemPrompt = systemPrompt + "\n\n" + "CONVERSATION CONTENT: "  + conversationContent + "\n\n" + "CURRENT LEVEL: " + currentLevel;
 
     const completion = await openai.chat.completions.create({
-      model: "gpt-4",
+      model: "gpt-4.1-mini",
       messages: [
         {
           role: 'system',
@@ -295,3 +333,5 @@ export const handleLevelUp = async (messages: EvaluationMessage[], apiKey: strin
     throw error;
   }
 }
+
+

@@ -28,6 +28,8 @@ export default function Chat() {
   const [feedbackLoading, setFeedbackLoading] = useState(false);
   const [isLastLesson, setIsLastLesson] = useState(false);
   const [levelUpNotification, setLevelUpNotification] = useState("");
+  const [waitingSpeechBatch, setWaitingSpeechBatch] = useState(false);
+
   
   // Initialize socket connection
   const { isConnected, emit } = useSocket({
@@ -62,6 +64,14 @@ export default function Chat() {
         console.log('[Chat] Finished playing');
         resetPlaybackState();
       },
+      'start-speech-batch': (data: { total: number, isRepeatMessage: boolean }) => {
+        console.log('[Chat] Start speech batch:', data);
+        setWaitingSpeechBatch(true);
+      },
+      'finish-speech-batch': () => {
+        console.log('[Chat] Finish speech batch');
+        setWaitingSpeechBatch(false);
+      }
     }
   });
 
@@ -249,9 +259,11 @@ export default function Chat() {
 
   // Memoize the WebView component to prevent unnecessary reloads
   const memoizedWebView = useMemo(() => {
+    const virtualTeacher = useLocalUserStore.getState().getAccount().profile?.virtualTeacher;
+    console.log('[Chat] Virtual teacher:', virtualTeacher);
     return (
       <WebView
-        source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
+        source={{ uri: `${backendConfig.threeDModelUrl}/${virtualTeacher?.isMale ? "hoho" : "sage"}/${conversationId}` }}
         mediaPlaybackRequiresUserAction={false}
         startInLoadingState={true}
         renderLoading={() => (
@@ -478,7 +490,7 @@ export default function Chat() {
                   value={inputMessage}
                   onChangeText={setInputMessage}
                   multiline
-                  editable={!isLoading && !isLessonCompleted}
+                  editable={!isLoading && !isLessonCompleted && !waitingSpeechBatch}
                 />
               </View>
             ) : (
@@ -486,8 +498,8 @@ export default function Chat() {
                 <TouchableOpacity 
                   onPressIn={startRecording}
                   onPressOut={handleStopRecording}
-                  className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
-                  disabled={isLoading || isProcessing || isLessonCompleted}
+                  className={`w-12 h-12 ${waitingSpeechBatch ? 'bg-gray-300' : isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
+                  disabled={isLoading || isProcessing || isLessonCompleted || waitingSpeechBatch}
                   activeOpacity={0.7}
                 >
                   <Ionicons 
@@ -506,12 +518,12 @@ export default function Chat() {
 
             <TouchableOpacity 
               onPress={handleSend}
-              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep}
+              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep || waitingSpeechBatch}
               className={`w-10 h-10 rounded-full items-center justify-center ${
-                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep ? 'bg-gray-300' : 'bg-blue-500'
+                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep || waitingSpeechBatch ? 'bg-gray-300' : 'bg-blue-500'
               }`}
             >
-              {isLoading ? (
+              {isLoading || waitingSpeechBatch ? (
                 <ActivityIndicator color="white" size="small" />
               ) : (
                 <Ionicons name="send" size={20} color="white" />
