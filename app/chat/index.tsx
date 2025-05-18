@@ -14,7 +14,8 @@ import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
 import useSocket from "@/hooks/useSocket";
 import { getFeedBack } from "@/services/feedbackServices";
-
+import { isLastLessonInLevel } from "@/services/lessonPlanService"; 
+import { updateProfile } from "@/services/userServices";
 export default function Chat() {
   const router = useRouter();
   const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
@@ -25,6 +26,9 @@ export default function Chat() {
   const [feedback, setFeedback] = useState<any>(null);
   const [showFeedback, setShowFeedback] = useState(false);
   const [feedbackLoading, setFeedbackLoading] = useState(false);
+  const [isLastLesson, setIsLastLesson] = useState(false);
+  const [levelUpNotification, setLevelUpNotification] = useState("");
+  const [waitingSpeechBatch, setWaitingSpeechBatch] = useState(false);
 
   
   // Initialize socket connection
@@ -33,11 +37,21 @@ export default function Chat() {
     events: {
       'display-message': (message: Message) => {
         console.log('[Chat] New message:', message);
+        // Check if message with this ID already exists
+        if (message.id && messages.some(m => m.id === message.id)) {
+          console.log('[Chat] Skipping duplicate message:', message.id);
+          return;
+        }
         setMessages(prevMessages => [...prevMessages, message]);
         setCurrentPlayingId(message.id || null);
       },
       'display-entrance-interaction': (data: { message: string, id: string, conversationScriptId: string }) => {
         console.log('[Chat] New entrance interaction:', data);
+        // Check if message with this ID already exists
+        if (data.id && messages.some(m => m.id === data.id)) {
+          console.log('[Chat] Skipping duplicate entrance interaction:', data.id);
+          return;
+        }
         setMessages(prevMessages => [...prevMessages, {
           id: data.id,
           message: data.message,
@@ -50,6 +64,14 @@ export default function Chat() {
         console.log('[Chat] Finished playing');
         resetPlaybackState();
       },
+      'start-speech-batch': (data: { total: number, isRepeatMessage: boolean }) => {
+        console.log('[Chat] Start speech batch:', data);
+        setWaitingSpeechBatch(true);
+      },
+      'finish-speech-batch': () => {
+        console.log('[Chat] Finish speech batch');
+        setWaitingSpeechBatch(false);
+      }
     }
   });
 
@@ -86,7 +108,8 @@ export default function Chat() {
   const {
     englishLevel,
     isEvaluating,
-    evaluateEnglishProficiency
+    evaluateEnglishProficiency,
+    handleAssessmentLevelUp
   } = useEnglishEvaluation();
   
   const {
@@ -114,10 +137,13 @@ export default function Chat() {
 
   // Handle initial progress 100% case - fetch existing feedback
   useEffect(() => {
+    checkIsLastLessonInLevel();
+
     const currentProgress = parseInt(progress || '0', 10);
     if (currentProgress >= 100 && isEntranceTest !== "true") {
       fetchFeedback();
     }
+    
   }, []);
 
   // Handle when lesson is completed during conversation
@@ -127,6 +153,9 @@ export default function Chat() {
       setShowMessageArea(true);
     } else if (isLessonCompleted) {
       setShowMessageArea(true);
+    }
+    if (isLastLesson && isLessonCompleted) { 
+      handleAssLevelUp();
     }
   }, [isLessonCompleted]);
 
@@ -143,8 +172,14 @@ export default function Chat() {
       setFeedbackLoading(false);
     }
   };
-
   
+  const checkIsLastLessonInLevel = async () => {
+    const response = await isLastLessonInLevel(conversationId);
+    console.log("response isLastLessonInLevel", response?.isLast);
+    if (response) {
+      setIsLastLesson(response.isLast);
+    }
+  };
 
   // Xử lý khi người dùng nhấn gửi tin nhắn
   const handleSend = async () => {
@@ -191,6 +226,29 @@ export default function Chat() {
     }
   };
 
+  const handleAssLevelUp = async () => {
+    const formattedMessages: EvaluationMessage[] = messages.map(msg => ({
+      isUser: msg.role === 'LEARNER',
+      text: msg.message || ''
+    }));
+    const result = await handleAssessmentLevelUp(formattedMessages);
+    if (result) {
+      const localUserStore = useLocalUserStore.getState();
+      if (result.isLevelUp) { 
+        
+        localUserStore.setProfileData({ level: result.nextLevel });
+        const user = useLocalUserStore.getState().getAccount();
+        await updateProfile({level: result.nextLevel, ...user.profile});
+        localUserStore.logAccountData();
+
+        alert("You have leveled up to " + result.nextLevel);
+      } else {
+        setLevelUpNotification(result?.feedback || "");
+        alert(result?.feedback || "");
+      }
+    }
+  }   
+
   // Toggle hiển thị message area
   const toggleMessageArea = () => {
     // Không cho phép thu gọn khi bài học đã hoàn thành
@@ -201,9 +259,11 @@ export default function Chat() {
 
   // Memoize the WebView component to prevent unnecessary reloads
   const memoizedWebView = useMemo(() => {
+    const virtualTeacher = useLocalUserStore.getState().getAccount().profile?.virtualTeacher;
+    console.log('[Chat] Virtual teacher:', virtualTeacher);
     return (
       <WebView
-        source={{ uri: `${backendConfig.threeDModelUrl}/sage/${conversationId}` }}
+        source={{ uri: `${backendConfig.threeDModelUrl}/${virtualTeacher?.isMale ? "hoho" : "sage"}/${conversationId}` }}
         mediaPlaybackRequiresUserAction={false}
         startInLoadingState={true}
         renderLoading={() => (
@@ -430,7 +490,7 @@ export default function Chat() {
                   value={inputMessage}
                   onChangeText={setInputMessage}
                   multiline
-                  editable={!isLoading && !isLessonCompleted}
+                  editable={!isLoading && !isLessonCompleted && !waitingSpeechBatch}
                 />
               </View>
             ) : (
@@ -438,8 +498,8 @@ export default function Chat() {
                 <TouchableOpacity 
                   onPressIn={startRecording}
                   onPressOut={handleStopRecording}
-                  className={`w-12 h-12 ${isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
-                  disabled={isLoading || isProcessing || isLessonCompleted}
+                  className={`w-12 h-12 ${waitingSpeechBatch ? 'bg-gray-300' : isRecording ? 'bg-red-500' : 'bg-blue-500'} rounded-full items-center justify-center`}
+                  disabled={isLoading || isProcessing || isLessonCompleted || waitingSpeechBatch}
                   activeOpacity={0.7}
                 >
                   <Ionicons 
@@ -458,12 +518,12 @@ export default function Chat() {
 
             <TouchableOpacity 
               onPress={handleSend}
-              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep}
+              disabled={!inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep || waitingSpeechBatch}
               className={`w-10 h-10 rounded-full items-center justify-center ${
-                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep ? 'bg-gray-300' : 'bg-blue-500'
+                !inputMessage.trim() || isLoading || isLessonCompleted || isChangingStep || waitingSpeechBatch ? 'bg-gray-300' : 'bg-blue-500'
               }`}
             >
-              {isLoading ? (
+              {isLoading || waitingSpeechBatch ? (
                 <ActivityIndicator color="white" size="small" />
               ) : (
                 <Ionicons name="send" size={20} color="white" />

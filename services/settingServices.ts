@@ -29,4 +29,15 @@ export const getAISettings = async () => {
     console.error("Error getting OpenAI key:", error);
     throw new Error("Failed to get OpenAI key");
   }
-}; 
+};
+
+export const getAssessmentLevelUpPrompt = async () => {
+  try {
+    const response = await httpRequest.get("/settings/getAssessmentLevelUpPrompt") as ApiResponse<any>;
+    return response.data;
+  } catch (error) {
+    console.error("Error getting assessment level up prompt:", error);
+    throw new Error("Failed to get assessment level up prompt");
+  }
+}
+

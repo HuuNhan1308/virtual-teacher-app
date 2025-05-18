@@ -46,7 +46,7 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
       // Only fetch first message if systemPrompt is set and no messages yet
       if (systemPrompt && messages.length === 0) {
         try {
-          setIsLoadingPrompt(true);
+          setIsLoading(true);
           const firstMessage = await fetchChatResponse([]);
           
           // Create a message from the response
@@ -71,7 +71,7 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
         } catch (error) {
           console.error("[useEntranceTestChat] Error fetching first message:", error);
         } finally {
-          setIsLoadingPrompt(false);
+          setIsLoading(false);
         }
       }
     };

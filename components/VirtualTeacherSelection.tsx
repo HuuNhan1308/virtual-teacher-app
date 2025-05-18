@@ -33,7 +33,7 @@ export const colorSchemes = {
     text: "text-pink-700",
     light: "text-pink-500",
     active: "bg-pink-500",
-    inactive: "bg-pink-100",
+    inactive: "bg-pink-500",
     button: "bg-pink-500",
   },
 };
@@ -178,7 +178,8 @@ const VirtualTeacherSelection = ({
       setLoading(true);
       try {
         const response = await getAllTeachers();
-        const teachersData = response?.results || [];
+        var teachersData = response?.results || [];
+        teachersData = teachersData.sort((a, b) => a.isMale ? -1 : 1);
         setTeachers(teachersData);
 
         // Set the first teacher as selected by default
@@ -281,6 +282,8 @@ const VirtualTeacherSelection = ({
     const isSelected = selectedTeacher?.id === item.id;
     const colorScheme = getColorScheme(item.isMale);
 
+
+
     const cardStyle = [
       styles.teacherCard,
       styles.cardShadow,
@@ -333,16 +336,14 @@ const VirtualTeacherSelection = ({
               </View>
             </View>
             <View className="flex-row flex-wrap">
-              {item?.description?.split(",").map((desc, index) => (
-                <View 
-                  key={desc.trim()} 
-                  className={`flex-row items-center mr-2 mb-1.5 px-2 py-0.5 rounded-full ${item.isMale ? 'bg-blue-50' : 'bg-pink-50'}`}
-                >
-                  <Text className={`text-xs ${item.isMale ? 'text-blue-600' : 'text-pink-600'} font-JakartaRegular`}>
-                    {desc.trim()}
+              {/* {item?.description?.split(",").map((desc, index) => ( */}
+                <View key={item.description}>
+                  <Text className="text-xs text-gray-600 font-JakartaMedium">
+                    {item.description}
                   </Text>
                 </View>
-              ))}
+
+              {/* ))} */}
             </View>
           </View>
         </View>
