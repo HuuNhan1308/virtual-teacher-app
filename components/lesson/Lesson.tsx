@@ -121,10 +121,7 @@ const Lesson = () => {
     if (selectedLevel !== userMaxLevel) return false;
 
     // Sort lessons by title to ensure consistent ordering
-    const sortedLessons = [...allLessons].sort((a, b) =>
-      a.title.localeCompare(b.title)
-    );
-
+    const sortedLessons = [...allLessons]
     // Check if this is the last lesson in the level
     const isLastLesson =
       sortedLessons[sortedLessons.length - 1].id === lesson.id;

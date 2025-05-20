@@ -68,14 +68,15 @@ const LessonItem = ({
       <View className="p-4">
         <View className="flex-row items-start justify-between">
           <View className="flex-1 mr-3">
-            <View className="flex-row items-center">
+            <View className="flex-row items-center flex-wrap">
               <Text
                 className={`mb-1 text-lg font-semibold ${isLocked ? "text-slate-500" : "text-slate-800"}`}
+                numberOfLines={2}
               >
                 {lesson.title}
               </Text>
               {isLocked && (
-                <View className="ml-2">
+                <View className="ml-2 mb-1">
                   <Ionicons
                     name="lock-closed"
                     size={16}
@@ -101,6 +102,7 @@ const LessonItem = ({
               )}
               <Text
                 className={`mb-2 mr-2 text-sm ${isLocked ? "text-slate-500" : "text-slate-600"}`}
+                numberOfLines={1}
               >
                 {lesson.topic}
               </Text>
@@ -166,9 +168,11 @@ const LessonItem = ({
         </View>
         <View className="flex-row items-center justify-between mt-3">
           {isLocked ? (
-            <Text className="text-sm text-slate-500">
-              Complete all lessons with 70% progress to unlock
-            </Text>
+            <View className="flex-1 mr-2">
+              <Text className="text-sm text-slate-500" numberOfLines={2}>
+                Complete all lessons with 70% progress to unlock
+              </Text>
+            </View>
           ) : (
             <TouchableOpacity
               onPress={() => onToggle(lesson.id)}
