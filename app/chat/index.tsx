@@ -21,7 +21,7 @@ import { updateProfile } from "@/services/userServices";
 
 export default function Chat() {
   const router = useRouter();
-  const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
+  const { conversationId, progress, lessonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lessonTitle: string, lessonId: string, isEntranceTest: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
@@ -431,7 +431,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lesssonTitle}</Text>
+          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lessonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
