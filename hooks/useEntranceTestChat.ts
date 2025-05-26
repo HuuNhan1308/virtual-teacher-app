@@ -208,6 +208,7 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
+    setIsLessonCompleted,
     isLoadingPrompt,
     isChangingStep: false, // Entrance test doesn't have step changes
     progress,
