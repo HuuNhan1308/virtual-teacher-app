@@ -6,9 +6,11 @@ import useEntranceTestChat from "@/hooks/useEntranceTestChat";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import useTextToSpeech from "@/hooks/useTextToSpeech";
 import useEnglishEvaluation from "@/hooks/useEnglishEvaluation";
+import useHint from "@/hooks/useHint";
 import useLocalUserStore from "@/store/LocalUserStore";
 import { Message as MessageComponent } from "@/components";
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { HintModal, FeedbackModal } from "@/components/modals";
 import { EvaluationMessage, Message } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
@@ -16,9 +18,10 @@ import useSocket from "@/hooks/useSocket";
 import { getFeedBack } from "@/services/feedbackServices";
 import { isLastLessonInLevel } from "@/services/lessonPlanService"; 
 import { updateProfile } from "@/services/userServices";
+
 export default function Chat() {
   const router = useRouter();
-  const { conversationId, progress, lesssonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lesssonTitle: string, lessonId: string, isEntranceTest: string}>();
+  const { conversationId, progress, lessonTitle, lessonId, isEntranceTest } = useLocalSearchParams<{conversationId: string, progress: string, lessonTitle: string, lessonId: string, isEntranceTest: string}>();
   const [inputMessage, setInputMessage] = useState("");
   const scrollViewRef = useRef<ScrollView>(null);
   const [showMessageArea, setShowMessageArea] = useState(false);
@@ -29,6 +32,7 @@ export default function Chat() {
   const [isLastLesson, setIsLastLesson] = useState(false);
   const [levelUpNotification, setLevelUpNotification] = useState("");
   const [waitingSpeechBatch, setWaitingSpeechBatch] = useState(false);
+  const speechBatchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   
   // Initialize socket connection
@@ -37,27 +41,40 @@ export default function Chat() {
     events: {
       'display-message': (message: Message) => {
         console.log('[Chat] New message:', message);
-        // Check if message with this ID already exists
-        if (message.id && messages.some(m => m.id === message.id)) {
-          console.log('[Chat] Skipping duplicate message:', message.id);
-          return;
-        }
-        setMessages(prevMessages => [...prevMessages, message]);
+        // Check if message with this ID already exists using functional setState
+        setMessages(prevMessages => {
+          if (message.id && prevMessages.some(m => m.id === message.id)) {
+            console.log('[Chat] Skipping duplicate message:', message.id);
+            return prevMessages; // Return previous state unchanged
+          }
+          return [...prevMessages, message]; // Add new message
+        });
         setCurrentPlayingId(message.id || null);
+
+        // Clear any existing timeout
+        clearSpeechBatchTimeout();
+        
+        // Set a timeout to automatically reset the state if finish-speech-batch is not received
+        speechBatchTimeoutRef.current = setTimeout(() => {
+          console.log('[Chat] Speech batch timeout - automatically resetting state');
+          resetSpeechBatchState();
+        }, 10000);
       },
       'display-entrance-interaction': (data: { message: string, id: string, conversationScriptId: string }) => {
         console.log('[Chat] New entrance interaction:', data);
-        // Check if message with this ID already exists
-        if (data.id && messages.some(m => m.id === data.id)) {
-          console.log('[Chat] Skipping duplicate entrance interaction:', data.id);
-          return;
-        }
-        setMessages(prevMessages => [...prevMessages, {
-          id: data.id,
-          message: data.message,
-          role: 'TEACHER',
-          conversationScriptId: data.conversationScriptId
-        }]);
+        // Check if message with this ID already exists using functional setState
+        setMessages(prevMessages => {
+          if (data.id && prevMessages.some(m => m.id === data.id)) {
+            console.log('[Chat] Skipping duplicate entrance interaction:', data.id);
+            return prevMessages; // Return previous state unchanged
+          }
+          return [...prevMessages, {
+            id: data.id,
+            message: data.message,
+            role: 'TEACHER',
+            conversationScriptId: data.conversationScriptId
+          }];
+        });
         setCurrentPlayingId(data.id || null);
       },
       'finish-audio-lipsync': (data: { id: string }) => {
@@ -68,9 +85,13 @@ export default function Chat() {
         console.log('[Chat] Start speech batch:', data);
         setWaitingSpeechBatch(true);
       },
-      'finish-speech-batch': () => {
+      'finish-speech-batch': (data: { progress: number }) => {
         console.log('[Chat] Finish speech batch');
-        setWaitingSpeechBatch(false);
+        resetSpeechBatchState();
+        if (data.progress >= 100) {
+          console.log('[Chat] Lesson completed');
+          setIsLessonCompleted(true);
+        }
       }
     }
   });
@@ -83,6 +104,13 @@ export default function Chat() {
       emit('join', { conversationId: conversationId });
     }
   }, [isConnected, conversationId]);
+
+  // Cleanup timeout on component unmount
+  useEffect(() => {
+    return () => {
+      clearSpeechBatchTimeout();
+    };
+  }, []);
   
   // Use different hooks based on whether it's an entrance test or not
   const entranceTestChat = isEntranceTest === "true" 
@@ -91,6 +119,7 @@ export default function Chat() {
   const regularChat = !isEntranceTest ? useChat(conversationId || '', initialProgress) : null;
   
   // Select the appropriate chat hook
+  const chatHook = isEntranceTest ? entranceTestChat! : regularChat!;
 
   const { 
     messages,
@@ -100,10 +129,26 @@ export default function Chat() {
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
+    setIsLessonCompleted,
     isLoadingPrompt,
     isChangingStep,
     progress: currentProgress,
-  } = isEntranceTest ? entranceTestChat! : regularChat!;
+  } = chatHook;
+
+  // Use independent hint hook
+  const {
+    currentHint,
+    isLoadingHint,
+    showHint,
+    getHint: getHintFromHook,
+    closeHint,
+    // Translation functions
+    translatedHint,
+    isTranslating,
+    showTranslation,
+    translateHint,
+    setShowTranslation
+  } = useHint();
 
   const {
     englishLevel,
@@ -279,33 +324,24 @@ export default function Chat() {
     setShowFeedback(!showFeedback);
   };
 
-  // Get star rating based on rating point
-  const renderRatingStars = (rating: number) => {
-    const stars = [];
-    const maxRating = 5;
-    
-    for (let i = 1; i <= maxRating; i++) {
-      stars.push(
-        <Ionicons 
-          key={i}
-          name={i <= rating ? "star" : "star-outline"} 
-          size={24} 
-          color={i <= rating ? "#FBBF24" : "#D1D5DB"} 
-        />
-      );
-    }
-    
-    return (
-      <View className="flex-row justify-center my-3">
-        {stars}
-      </View>
-    );
-  };
-
   // Determine if we should show the feedback button
   const shouldShowFeedbackButton = () => {
     const currentProgress = parseInt(progress || '0', 10);
     return (currentProgress >= 100 || isLessonCompleted) && isEntranceTest !== "true";
+  };
+
+  // Cleanup function for speech batch timeout
+  const clearSpeechBatchTimeout = () => {
+    if (speechBatchTimeoutRef.current) {
+      clearTimeout(speechBatchTimeoutRef.current);
+      speechBatchTimeoutRef.current = null;
+    }
+  };
+
+  // Reset speech batch state with cleanup
+  const resetSpeechBatchState = () => {
+    setWaitingSpeechBatch(false);
+    clearSpeechBatchTimeout();
   };
 
   return (
@@ -324,19 +360,54 @@ export default function Chat() {
           <Ionicons name="arrow-back" size={24} color="#4F46E5" />
         </TouchableOpacity>
         
-        {/* Feedback Button */}
-        {shouldShowFeedbackButton() && (
-          <TouchableOpacity
-            onPress={toggleFeedback}
-            className="items-center justify-center ml-auto w-10 h-10 bg-white rounded-full shadow-sm"
-            disabled={feedbackLoading}
-          >
-            <Ionicons name="chatbox-ellipses" size={22} color={feedbackLoading ? "#D1D5DB" : "#4F46E5"} />
-            {feedback && (
-              <View className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></View>
-            )}
-          </TouchableOpacity>
-        )}
+        <View className="flex-row">
+          {/* Hint Button - Available for both regular lessons and entrance tests */}
+          {messages.length > 0 && !isLessonCompleted && (
+            <TouchableOpacity
+              onPress={() => {
+                // Get context based on lesson type and step
+                let context = `We are in the topic of ${lesssonTitle} \n`;
+                if (isEntranceTest === "true") {
+                  context = 'Focus on responding naturally and showing your English level during this entrance test.';
+                } else {
+                  const currentStep = (regularChat as any)?.currentStep;
+                  if (currentStep === 1) {
+                    context = 'Focus on understanding and responding to basic conversation starters and introductions.';
+                  } else if (currentStep === 2) {
+                    context = 'Practice using specific sentence structures and grammar patterns in your responses.';
+                  } else if (currentStep === 3) {
+                    context = 'Engage in role-play conversation using the sentence structures you\'ve learned.';
+                  }
+                }
+
+
+                getHintFromHook(messages, context);
+              }}
+              className="items-center justify-center w-10 h-10 bg-white rounded-full shadow-sm mr-2"
+              disabled={isLoadingHint}
+            >
+              <Ionicons 
+                name={isLoadingHint ? "hourglass-outline" : "bulb-outline"} 
+                size={22} 
+                color={isLoadingHint ? "#D1D5DB" : "#FFA500"} 
+              />
+            </TouchableOpacity>
+          )}
+          
+          {/* Feedback Button */}
+          {shouldShowFeedbackButton() && (
+            <TouchableOpacity
+              onPress={toggleFeedback}
+              className="items-center justify-center w-10 h-10 bg-white rounded-full shadow-sm"
+              disabled={feedbackLoading}
+            >
+              <Ionicons name="chatbox-ellipses" size={22} color={feedbackLoading ? "#D1D5DB" : "#4F46E5"} />
+              {feedback && (
+                <View className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 rounded-full"></View>
+              )}
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Container chứa model 3D */}
@@ -360,7 +431,7 @@ export default function Chat() {
       <View className={`bg-white m-4 mt-2 mb-4 rounded-[20px] shadow-lg flex ${!showMessageArea && !isLessonCompleted ? 'flex-[0.2]' : 'flex-1'}`}>
         {/* Header với nút ẩn/hiện */}
         <View className="flex-row justify-between items-center px-4 py-2 border-b border-gray-200">
-          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lesssonTitle}</Text>
+          <Text className="font-medium text-lg text-gray-800">{isEntranceTest === "true" ? "Entrance Test" : lessonTitle}</Text>
           <TouchableOpacity 
             onPress={toggleMessageArea}
             className="w-8 h-8 items-center justify-center"
@@ -533,58 +604,25 @@ export default function Chat() {
         )}
       </View>
 
-      {/* Feedback Modal */}
-      <Modal
-        animationType="slide"
-        transparent={true}
-        visible={showFeedback}
-        onRequestClose={toggleFeedback}
-      >
-        <View className="flex-1 justify-end bg-black/50">
-          <View className="bg-white rounded-t-3xl p-6 pb-8">
-            <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-xl font-bold text-slate-800">Teacher's Feedback</Text>
-              <TouchableOpacity onPress={toggleFeedback} className="p-2">
-                <Ionicons name="close" size={24} color="#64748B" />
-              </TouchableOpacity>
-            </View>
+      {/* Hint Modal */}
+      <HintModal
+        visible={showHint}
+        onClose={closeHint}
+        currentHint={currentHint}
+        translatedHint={translatedHint}
+        isTranslating={isTranslating}
+        showTranslation={showTranslation}
+        onTranslate={translateHint}
+        setShowTranslation={setShowTranslation}
+      />
 
-            {feedbackLoading ? (
-              <View className="items-center justify-center py-8">
-                <ActivityIndicator size="large" color="#4F46E5" />
-                <Text className="text-sm text-slate-500 mt-4">
-                  {feedback ? "Updating feedback..." : "Generating feedback..."}
-                </Text>
-              </View>
-            ) : feedback ? (
-              <View>
-                {renderRatingStars(feedback.ratingPoint)}
-                
-                <ScrollView style={{ maxHeight: 300 }} className="bg-slate-50 p-4 rounded-xl mb-4">
-                  <Text className="text-slate-800 leading-5">
-                    {feedback.feedbackText}
-                  </Text>
-                </ScrollView>
-                
-                <TouchableOpacity 
-                  onPress={toggleFeedback}
-                  className="bg-indigo-600 rounded-full py-3"
-                >
-                  <Text className="text-white text-center font-medium">
-                    Got it
-                  </Text>
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <View className="items-center justify-center py-8">
-                <Text className="text-sm text-slate-500">
-                  No feedback available yet.
-                </Text>
-              </View>
-            )}
-          </View>
-        </View>
-      </Modal>
+      {/* Feedback Modal */}
+      <FeedbackModal
+        visible={showFeedback}
+        onClose={toggleFeedback}
+        feedback={feedback}
+        feedbackLoading={feedbackLoading}
+      />
     </SafeAreaView>
   );
 }

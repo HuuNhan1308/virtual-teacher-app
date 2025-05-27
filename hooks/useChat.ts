@@ -12,11 +12,12 @@ export default function useChat(conversationId: string, initialProgress: number)
   const [systemPrompt, setSystemPrompt] = useState<string | null>(null);
   const [isLoadingPrompt, setIsLoadingPrompt] = useState(true);
   const [isChangingStep, setIsChangingStep] = useState(false);
-  const [isLessonCompleted, setIsLessonCompleted] = useState(false);
+  const [isLessonCompleted, setIsLessonCompleted] = useState(initialProgress >= 100);
   const [progress, setProgress] = useState(initialProgress);
   const [currentStep, setCurrentStep] = useState<number | undefined>(1);
   const [sentenceStructures, setSentenceStructure] = useState<string | null>(null);
   const [rawResponses, setRawResponses] = useState<string[]>([]);
+
   
   // Save interactions to database
   const saveInteractions = async (messages: Message[], conversationId: string, progress: number) => {
@@ -329,12 +330,6 @@ export default function useChat(conversationId: string, initialProgress: number)
       
       // Save AI responses to the database
       await saveInteractions(aiMessages, conversationId, newProgress);
-      
-      // Check if lesson is completed based on progress
-      if (newProgress >= 100) {
-        console.log("[useChat] Lesson completed!");
-        setIsLessonCompleted(true);
-      }
     } catch (error) {
       console.error('[useChat] Error sending message:', error);
       
@@ -390,6 +385,8 @@ export default function useChat(conversationId: string, initialProgress: number)
     updateConversationInDB();
   }, [currentStep, sentenceStructures, rawResponses]);
 
+
+
   return {
     messages,
     setMessages,
@@ -398,6 +395,7 @@ export default function useChat(conversationId: string, initialProgress: number)
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
+    setIsLessonCompleted,
     isLoadingPrompt,
     isChangingStep,
     progress,

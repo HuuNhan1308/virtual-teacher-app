@@ -92,7 +92,7 @@ const PersonaSetup = () => {
               params: {
                 conversationId: `ENTRANCE_TEST_${Date.now()}`,
                 progress: "0",
-                lesssonTitle: "Entrance Test",
+                lessonTitle: "Entrance Test",
                 isEntranceTest: "true"
               }
             });

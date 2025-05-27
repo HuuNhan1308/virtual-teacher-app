@@ -82,7 +82,7 @@ import {
         params: {
           conversationId: conversationId,
           progress: progress.toString(),
-          lesssonTitle: lesson.title,
+          lessonTitle: lesson.title,
           lessonId: lessonId
         }
       });
