@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
-import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler, Modal } from "react-native";
+import { SafeAreaView, Text, View, TextInput, ScrollView, TouchableOpacity, ActivityIndicator, Platform, BackHandler, Modal, Alert } from "react-native";
 import { Ionicons } from '@expo/vector-icons';
 import useChat from "@/hooks/useChat";
 import useEntranceTestChat from "@/hooks/useEntranceTestChat";
@@ -322,10 +322,10 @@ export default function Chat() {
         await updateProfile({level: result.nextLevel, ...user.profile});
         localUserStore.logAccountData();
 
-        alert("You have leveled up to " + result.nextLevel);
+        Alert.alert("Level Up", "You have leveled up to " + result.nextLevel);
       } else {
         setLevelUpNotification(result?.feedback || "");
-        alert(result?.feedback || "");
+        Alert.alert("Level Up", result?.feedback || "");
       }
     }
   }   

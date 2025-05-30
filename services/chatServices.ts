@@ -45,6 +45,7 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
     const completion = await openai.chat.completions.create({
       model: "gpt-4.1-mini",
       messages: formattedMessages,
+      response_format: { type: "json_object" }
     });
 
     const content = completion.choices[0]?.message?.content || "";
