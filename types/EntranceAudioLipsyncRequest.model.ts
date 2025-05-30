@@ -3,4 +3,5 @@ export interface EntranceAudioLipsyncRequest {
     message: string;
     id: string;
     teacherCode: string;
+    progress: number;
 }
