@@ -10,7 +10,7 @@ import useHint from "@/hooks/useHint";
 import useLocalUserStore from "@/store/LocalUserStore";
 import { Message as MessageComponent } from "@/components";
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { HintModal, FeedbackModal } from "@/components/modals";
+import { HintModal, FeedbackModal, LevelUpModal } from "@/components/modals";
 import { EvaluationMessage, Message } from '@/types';
 import { WebView } from 'react-native-webview';
 import { backendConfig } from "@/config/config";
@@ -36,7 +36,9 @@ export default function Chat() {
   const [showEntranceTestModal, setShowEntranceTestModal] = useState(false);
   const [isWebViewLoaded, setIsWebViewLoaded] = useState(false);
   const [pendingFeedbackShow, setPendingFeedbackShow] = useState(false);
-
+  const [levelUpModalVisible, setLevelUpModalVisible] = useState(false);
+  const [levelUpData, setLevelUpData] = useState<{nextLevel: string, feedback?: string}>({nextLevel: ''});
+  const [isLevelUp, setIsLevelUp] = useState(false);
   
   // Initialize socket connection
   const { isConnected, emit } = useSocket({
@@ -313,20 +315,19 @@ export default function Chat() {
       text: msg.message || ''
     }));
     const result = await handleAssessmentLevelUp(formattedMessages);
+    setLevelUpData({nextLevel: result.nextLevel, feedback: result?.feedback});
     if (result) {
       const localUserStore = useLocalUserStore.getState();
-      if (result.isLevelUp) { 
-        
+      if (result.isLevelUp) {
+        setIsLevelUp(true);
         localUserStore.setProfileData({ level: result.nextLevel });
         const user = useLocalUserStore.getState().getAccount();
         await updateProfile({level: result.nextLevel, ...user.profile});
-        localUserStore.logAccountData();
-
-        Alert.alert("Level Up", "You have leveled up to " + result.nextLevel);
-      } else {
-        setLevelUpNotification(result?.feedback || "");
-        Alert.alert("Level Up", result?.feedback || "");
       }
+      else {
+        setIsLevelUp(false);
+      }
+      setLevelUpModalVisible(true);
     }
   }   
 
@@ -676,6 +677,15 @@ export default function Chat() {
           </View>
         </View>
       </Modal>
+
+      {/* Level Up Modal */}
+      <LevelUpModal
+        visible={levelUpModalVisible}
+        isLevelUp={isLevelUp}
+        onClose={() => setLevelUpModalVisible(false)}
+        nextLevel={levelUpData?.nextLevel}
+        feedback={levelUpData?.feedback}
+      />
     </SafeAreaView>
   );
 }
