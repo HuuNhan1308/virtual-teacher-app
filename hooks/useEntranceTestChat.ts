@@ -59,7 +59,8 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
               entranceTestId: conversationId,
               message: firstMessage.parsedResponse.answer,
               id: messageId,
-              teacherCode: userAccount.profile?.virtualTeacher?.code || "alloy"
+              teacherCode: userAccount.profile?.virtualTeacher?.code || "alloy",
+              progress: 0
             });
             
             console.log("[useEntranceTestChat] Initial message sent for audio/lipsync processing");
@@ -173,16 +174,13 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
         entranceTestId: conversationId,
         message: parsedResponse.answer,
         id: messageId,
-        teacherCode: userAccount.profile?.virtualTeacher?.code || 'alloy'
+        teacherCode: userAccount.profile?.virtualTeacher?.code || 'alloy',
+        progress: newProgress
       });
       
       console.log("[useEntranceTestChat] Teacher response sent for audio/lipsync processing");
       
-      // Check if lesson is completed based on progress
-      if (newProgress >= 100) {
-        console.log("[useEntranceTestChat] Test completed!");
-        setIsLessonCompleted(true);
-      }
+
     } catch (error) {
       console.error('[useEntranceTestChat] Error sending message:', error);
       
@@ -208,6 +206,7 @@ export default function useEntranceTestChat(conversationId: string, initialProgr
     setShowTextInput,
     sendMessage,
     isLessonCompleted,
+    setIsLessonCompleted,
     isLoadingPrompt,
     isChangingStep: false, // Entrance test doesn't have step changes
     progress,

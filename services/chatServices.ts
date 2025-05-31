@@ -45,12 +45,8 @@ export const sendChatMessage = async (messages: Message[], apiKey: string, syste
     const completion = await openai.chat.completions.create({
       model: "gpt-4.1-mini",
       messages: formattedMessages,
+      response_format: { type: "json_object" }
     });
-
-    // log the message also include the completion
-    console.log("systemPrompt", systemPrompt);
-    console.log("formattedMessages", formattedMessages);
-    console.log("completion", completion);
 
     const content = completion.choices[0]?.message?.content || "";
     return content;
@@ -333,5 +329,86 @@ export const handleLevelUp = async (messages: EvaluationMessage[], apiKey: strin
     throw error;
   }
 }
+
+export const getResponseHint = async (messages: Message[], apiKey: string, context?: string) => {
+  try {
+    if (!apiKey) {
+      throw new Error("OpenAI API key not provided");
+    }
+
+    if (!messages || messages.length === 0) {
+      throw new Error("No chat history provided");
+    }
+
+    // Create OpenAI instance
+    const openai = new OpenAI({ apiKey });
+
+    // Format the conversation history
+    const conversationHistory = messages
+      .slice(-10) // Take last 10 messages for context
+      .map(msg => {
+        const role = msg.role === "LEARNER" ? "Student" : "Teacher";
+        return `${role}: ${msg.message}`;
+      })
+      .join('\n');
+
+    // Create system prompt for generating hints
+    const systemPrompt = `You are an English learning assistant helping students improve their conversation skills. Your task is to analyze the ongoing conversation and provide a helpful hint to guide the student's next response.
+
+CONVERSATION HISTORY:
+${conversationHistory}
+
+${context ? `ADDITIONAL CONTEXT: ${context}` : ''}
+
+INSTRUCTIONS:
+1. Analyze the conversation flow and the teacher's last message
+2. Identify what kind of response would be most appropriate for the student
+3. Provide a helpful hint that guides the student without giving away the exact answer
+4. Create a concrete example response that the student can follow, adapt, or use as inspiration
+5. Focus on encouraging natural conversation while helping the student practice specific language skills
+6. Keep the hint concise, clear, and encouraging
+7. Make the example response natural and appropriate for the conversation context
+
+RESPONSE FORMAT:
+Provide your response as a JSON object with the following structure:
+{
+  "hint": "[A helpful hint that guides the student on how to respond, focusing on conversation flow, grammar patterns, or vocabulary they should use]",
+  "exampleResponse": "[A concrete example response that the student can follow, adapt, or use as inspiration for their reply]"
+}
+
+Remember to be supportive and educational while maintaining the natural flow of conversation.`;
+
+    // Call OpenAI API
+    const completion = await openai.chat.completions.create({
+      model: "gpt-4o-mini",
+      messages: [
+        {
+          role: 'system',
+          content: systemPrompt
+        }
+      ],
+      temperature: 0.7,
+      max_tokens: 300
+    });
+
+    const content = completion.choices[0]?.message?.content || "";
+    
+    try {
+      const hintResponse = JSON.parse(content);
+      return hintResponse;
+    } catch (parseError) {
+      console.error('Error parsing hint response:', parseError);
+      // Return a fallback response if JSON parsing fails
+      return {
+        hint: "Try to respond naturally to continue the conversation. Think about what the teacher just said and how you can engage with their question or comment.",
+        exampleResponse: "That's interesting! Could you tell me more about that?"
+      };
+    }
+  } catch (error) {
+    console.error('Error getting response hint:', error);
+    throw error;
+  }
+};
+
 
 

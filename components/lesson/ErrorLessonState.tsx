@@ -2,12 +2,12 @@ import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 import { Ionicons } from "@expo/vector-icons";
 
-interface ErrorLesssonStateProps {
+interface ErrorLessonStateProps {
   errorMessage: string;
   onRetry: () => void;
 }
 
-const ErrorLesssonState = ({ errorMessage, onRetry }: ErrorLesssonStateProps) => {
+const ErrorLessonState = ({ errorMessage, onRetry }: ErrorLessonStateProps) => {
   return (
     <View className="items-center justify-center py-8">
       <View className="items-center justify-center w-16 h-16 mb-4 bg-red-100 rounded-full">
@@ -32,4 +32,4 @@ const ErrorLesssonState = ({ errorMessage, onRetry }: ErrorLesssonStateProps) =>
   );
 };
 
-export default ErrorLesssonState; 
+export default ErrorLessonState; 

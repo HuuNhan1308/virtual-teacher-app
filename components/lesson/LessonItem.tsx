@@ -194,6 +194,7 @@ const LessonItem = ({
             className={`flex-row items-center ${
               isLocked ? "bg-slate-200" : "bg-indigo-50"
             } px-2.5 py-1 rounded-lg`}
+            disabled={isLocked}
           >
             <Text
               className={`text-xs font-medium ${

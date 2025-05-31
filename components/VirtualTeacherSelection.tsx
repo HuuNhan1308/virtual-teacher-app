@@ -94,7 +94,6 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   headerContainer: {
-    backgroundColor: "#3B82F6", // Updated to blue-500 for consistency
     paddingTop: 24,
     paddingBottom: 16,
     paddingHorizontal: 16,
@@ -278,11 +277,19 @@ const VirtualTeacherSelection = ({
     return isMale ? colorSchemes.male : colorSchemes.female;
   };
 
+  // Add this function to get dynamic header style
+  const getHeaderStyle = () => {
+    const baseColor = selectedTeacher?.isMale ? "#2563eb" : "#ec4899"; // blue-600 for male, pink-500 for female
+    return [
+      styles.headerContainer,
+      styles.headerShadow,
+      { backgroundColor: baseColor }
+    ];
+  };
+
   const renderTeacherItem = ({ item }: { item: VirtualTeacher }) => {
     const isSelected = selectedTeacher?.id === item.id;
     const colorScheme = getColorScheme(item.isMale);
-
-
 
     const cardStyle = [
       styles.teacherCard,
@@ -364,7 +371,7 @@ const VirtualTeacherSelection = ({
   return (
     <SafeAreaView className="flex-1 bg-gradient-to-b from-blue-50 to-white">
       <View className="flex-1">
-        <View style={[styles.headerContainer, styles.headerShadow]}>
+        <View style={getHeaderStyle()}>
           <TouchableOpacity
             onPress={() => onSelectTeacher(selectedTeacher as VirtualTeacher)}
             className="absolute p-2 rounded-full right-4 top-6 bg-white/20"
