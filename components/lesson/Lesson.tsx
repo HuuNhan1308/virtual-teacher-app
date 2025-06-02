@@ -52,11 +52,11 @@ const Lesson = () => {
   // Refresh data when screen comes into focus
   useFocusEffect(
     useCallback(() => {
-      if (selectedLevel && selectedLevel !== "") {
-        fetchRoadmap(selectedLevel);
-      }
+      // Refresh user profile to get updated level
+      getUserProfile();
+
       return () => {}; // cleanup function
-    }, [selectedLevel])
+    }, [])
   );
 
   useEffect(() => {
@@ -68,6 +68,15 @@ const Lesson = () => {
       fetchRoadmap(selectedLevel);
     }
   }, [selectedLevel]);
+
+  // Update selectedLevel when userMaxLevel changes (after level up)
+  useEffect(() => {
+    console.log("userMaxLevel", userMaxLevel);
+    console.log("selectedLevel", selectedLevel);  
+    if (userMaxLevel && userMaxLevel !== selectedLevel) {
+      setSelectedLevel(userMaxLevel);
+    }
+  }, [userMaxLevel]);
 
   const getUserProfile = async () => {
     try {
