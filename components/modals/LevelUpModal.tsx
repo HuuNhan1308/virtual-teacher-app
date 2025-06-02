@@ -17,9 +17,6 @@ export default function LevelUpModal({
   feedback,
   isLevelUp
 }: LevelUpModalProps) {
-
-    console.log("isLevelUp", isLevelUp);
-    
   return (
     <Modal
       animationType="slide"
@@ -49,9 +46,6 @@ export default function LevelUpModal({
             </Text>
             <Text className="text-2xl font-bold text-indigo-700">
               {nextLevel}
-            </Text>
-            <Text className="text-lg text-center text-slate-700 mb-1">
-                Please close the app and reopen to see the new level.
             </Text>
           </View>
           

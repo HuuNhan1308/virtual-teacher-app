@@ -15,9 +15,9 @@ import {
   Animated,
   Platform,
 } from "react-native";
-import React, { useRef } from "react";
+import React, { useRef, useCallback } from "react";
 import useAuthStore from "@/store/AuthStore";
-import { router } from "expo-router";
+import { router, useFocusEffect } from "expo-router";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -166,6 +166,28 @@ const Profile = () => {
 
     fetchProfile();
   }, []);
+
+  // Refresh profile data when screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      // Only refresh if component is already loaded to avoid overriding initial loading state
+      if (!loading && account) {
+        const refreshProfile = async () => {
+          try {
+            const response = await getMyAccount();
+            if (response?.data) {
+              setAccount(response.data);
+              setAccountData(response.data);
+              saveToStorage();
+            }
+          } catch (err) {
+            console.error("Error refreshing profile:", err);
+          }
+        };
+        refreshProfile();
+      }
+    }, [loading, account, setAccountData, saveToStorage])
+  );
 
   useEffect(() => {
     const fetchHobbiesAndGoals = async () => {
