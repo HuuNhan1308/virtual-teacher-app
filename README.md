@@ -1,50 +1,104 @@
-# Welcome to your Expo app 👋
+# AI Virtual English Teacher
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A mobile app for practicing spoken English with a 3D virtual teacher. The learner speaks, an AI teacher replies with voice and lip-synced animation, and lessons adapt to the learner's level.
 
-## Get started
+Graduation capstone project at Ho Chi Minh City University of Technology and Education (February – June 2025), built by a team of three. This repository holds the **mobile app**. It is a prototype, not a production service.
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+- **Onboarding:** name, age group, gender, interests and learning goals
+- **Entrance test:** a spoken conversation that places the learner on a level from A1 to C1
+- **Lessons by level:** each conversation moves through vocabulary, sentence structures and a role-play
+- **Voice input:** speech is transcribed with OpenAI Whisper
+- **3D teacher:** replies are played as speech with matching mouth movements
+- **Answer hints:** suggested replies with translation when the learner gets stuck
+- **Progress:** conversation feedback, daily streak and level-up
+- **Teacher choice:** pick the virtual teacher you want to talk with
 
-2. Start the app
+## How it works
 
-   ```bash
-    npx expo start
-   ```
+![System architecture](docs/architecture.png)
 
-In the output, you'll find options to open the app in a
+1. The app records the learner and sends the audio to OpenAI for transcription.
+2. The app asks the language model (GPT-4.1 mini) for the teacher's reply.
+3. The backend turns the reply into speech (OpenAI TTS) and lip-sync data ([Rhubarb Lip Sync](https://github.com/DanielSWolf/rhubarb-lip-sync)).
+4. A separate 3D web view, shown inside the app, receives both over Socket.IO and plays them in order.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+The 3D scene runs as its own web app so that the mobile app stays lightweight.
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+## Tech stack
 
-## Get a fresh project
+| Part | Technologies |
+| --- | --- |
+| Mobile app (this repo) | React Native, Expo, TypeScript, Expo Router, NativeWind, Zustand, Socket.IO client |
+| Backend | Node.js, Express, TypeScript, Sequelize, PostgreSQL, Socket.IO, ffmpeg |
+| 3D web view | Next.js, React Three Fiber, Three.js |
+| Admin panel | Next.js |
+| AI services | OpenAI (GPT-4.1 mini, Whisper, text-to-speech), Rhubarb Lip Sync |
 
-When you're ready, run:
+## Team and contributions
+
+**Huu Nhan Ho** ([@HuuNhan1308](https://github.com/HuuNhan1308))
+
+- Sole developer of the 3D teacher web view
+- Backend text-to-speech, lip-sync and Socket.IO services
+- Mobile app: AI chat, voice input, answer hints, entrance test, persona setup and the feedback popup; refactored the lesson screens
+
+**Hoang Long Vu** ([@LongVu0912](https://github.com/LongVu0912))
+
+- Backend foundation: accounts, lesson plans, settings and feedback
+- UI improvements in the mobile app
+
+**Do Quang Trieu** ([@TrieuDoQuang](https://github.com/TrieuDoQuang))
+
+- [Admin panel](https://github.com/TrieuDoQuang/virtual-teacher-admin)
+- Mobile app: first lesson screens, virtual teacher selection, streak and level-up
+
+The backend and 3D web view repositories are private.
+
+## Getting started
+
+### Requirements
+
+- Node.js 18 or newer
+- An Android device or emulator with a microphone
+- A running instance of the backend and the 3D web view (both private, so the app cannot run end to end from this repository alone)
+
+### Setup
 
 ```bash
-npm run reset-project
+git clone https://github.com/HuuNhan1308/virtual-teacher-app.git
+cd virtual-teacher-app
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Create a `.env` file that points to your servers:
 
-## Learn more
+```bash
+EXPO_PUBLIC_BACKEND_URL=http://<your-ip>:3500/api/v1
+EXPO_PUBLIC_WS_URL=http://<your-ip>:3500
+EXPO_PUBLIC_3D_MODEL_URL=http://<your-ip>:3000
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+Start the app:
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```bash
+npx expo start
+```
 
-## Join the community
+## Project structure
 
-Join our community of developers creating universal apps.
+```
+app/         Screens and navigation (Expo Router)
+components/  UI components
+hooks/       Chat, speech, hint and socket logic
+services/    Calls to the backend and OpenAI
+store/       App state (Zustand)
+types/       Shared TypeScript types
+```
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Known limitations
+
+- Generating speech and lip-sync data adds a noticeable wait on slow networks.
+- Voice recognition is less accurate for quiet voices and on older devices.
+- The app depends on paid OpenAI APIs.
